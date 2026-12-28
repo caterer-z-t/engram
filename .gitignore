@@ -1,0 +1,6 @@
+.DS_Store
+/core/target/
+/ios/build/
+/ios/*.xcodeproj/
+/ios/Local.xcconfig
+anki/*

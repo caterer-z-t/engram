@@ -1,0 +1,239 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; --line: #8884; --soft: #8881; --accent: #1d62c4; --good: #1a7f4b; }
+  @media (prefers-color-scheme: dark) { :root { --accent: #7db0ff; --good: #58c48c; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; padding: 0 16px 32px; font: 16px/1.45 -apple-system, sans-serif; background: var(--canvas, Canvas); color: CanvasText; }
+  #bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; padding: 8px 0; background: var(--canvas, Canvas); }
+  button { font: inherit; font-size: 15px; min-width: 38px; min-height: 34px; padding: 2px 11px;
+           border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; }
+  .name { display: block; margin: 14px 0 4px; font-size: 13px; font-weight: 600; opacity: .7; }
+  .field { min-height: 40px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+  .field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .field:empty::before { content: attr(data-hint); opacity: .4; }
+  .field.tall { min-height: 150px; }
+  img { max-width: 100%; }
+  .question { margin-top: 22px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 8px; }
+  .choice { display: flex; gap: 8px; margin-top: 6px; }
+  .choice .field { flex: 1; }
+  .choice button { width: 40px; font-weight: 600; }
+  .choice button[aria-pressed=true] { background: var(--good); border-color: var(--good); color: Canvas; }
+  .help { margin: 8px 0 0; font-size: 13px; opacity: .7; }
+  .question > .field + .field, .explain { margin-top: 10px; }
+  #more { margin-top: 18px; }
+</style></head><body>
+<div id="bar">
+  <button data-do="bold" aria-label="Bold"><b>B</b></button>
+  <button data-do="italic" aria-label="Italic"><i>I</i></button>
+  <button data-do="subscript" aria-label="Subscript">x<sub>2</sub></button>
+  <button data-do="superscript" aria-label="Superscript">x<sup>2</sup></button>
+  <button data-do="cloze" id="cloze" hidden>Cloze</button>
+</div>
+<div id="form"></div>
+<script>/*PARSE*/</script>
+<script>
+"use strict";
+var form = document.getElementById("form");
+var note = null;      // what lueurLoad was given
+var readers = [];     // one per field, returning its HTML
+var original = "";
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function box(label, html, hint, tall) {
+  var f = el("div", "field" + (tall ? " tall" : ""));
+  f.contentEditable = "true";
+  f.setAttribute("role", "textbox");
+  f.setAttribute("aria-multiline", "true");
+  f.setAttribute("aria-label", label);
+  if (hint) f.dataset.hint = hint;
+  f.innerHTML = html || "";
+  return f;
+}
+
+function read(f) {
+  var html = f.innerHTML.trim();
+  return f.textContent.trim() || f.querySelector("img") ? html : "";
+}
+
+function label(text) { form.append(el("span", "name", text)); }
+
+function simple(name, html, tall) {
+  label(name);
+  var f = box(name, html, "", tall);
+  form.append(f);
+  readers.push(function () { return read(f); });
+}
+
+// One question: a stem, choices with the right one marked, an explanation.
+// The number is 0 for a question that stands alone.
+function question(number, html) {
+  var section = el("section", "question");
+  var name = number ? "Question " + number : "Question", whose = number ? " for question " + number : "";
+  var head = el("div", "head", name);
+  var clear = el("button", "", "Clear");
+  head.append(clear);
+  var stem = box(name, "", "Question, or paste one with its choices");
+  var help = el("p", "help", "Tap the letter of the right answer.");
+  var explain = box(number ? "Explanation " + number : "Explanation", "", "Explanation (optional)");
+  explain.classList.add("explain");
+  var picks = [], answer = null;
+  section.append(head, stem);
+  "ABCDE".split("").forEach(function (letter) {
+    var row = el("div", "choice");
+    var pick = el("button", "", letter);
+    pick.setAttribute("aria-label", "Mark " + letter + " right" + whose);
+    var f = box("Choice " + letter + whose, "", letter === "E" ? "(optional)" : "");
+    pick.onclick = function () { mark(answer === letter ? null : letter); };
+    row.append(pick, f);
+    section.append(row);
+    picks.push({ letter: letter, pick: pick, field: f, row: row });
+  });
+  section.append(help, explain);
+
+  function mark(letter) {
+    answer = letter;
+    picks.forEach(function (p) { p.pick.setAttribute("aria-pressed", String(p.letter === letter)); });
+  }
+  function fill(q) {
+    stem.innerHTML = q.stem.join("<br>");
+    explain.innerHTML = q.explanation.join("<br>");
+    picks.forEach(function (p, i) { p.field.innerHTML = q.choices[i] ? q.choices[i].html : ""; });
+    mark(q.answer);
+  }
+  fill(mcatParseQuestion(html || ""));
+  clear.onclick = function () { fill(mcatParseQuestion("")); };
+  stem.addEventListener("paste", function (e) {
+    var q = mcatParseQuestion(escape(e.clipboardData.getData("text/plain")));
+    if (q.choices.length < 2 || read(stem)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    q.stem[0] = (q.stem[0] || "").replace(/^\s*\(?\d+[).]\s+/, "");
+    fill(q);
+  });
+
+  var get = function () {
+    var filled = picks.filter(function (p) { return read(p.field); });
+    var parts = [read(stem)];
+    // Letters follow the filled boxes, so a gap can't break the A, B, C order.
+    filled.forEach(function (p, i) { parts.push("ABCDE"[i] + ") " + flat(read(p.field))); });
+    var right = filled.findIndex(function (p) { return p.letter === answer; });
+    if (right >= 0) parts.push("Answer: " + "ABCDE"[right]);
+    if (read(explain)) parts.push("Explanation: " + flat(read(explain)));
+    return parts.filter(Boolean).join("<br>");
+  };
+  get.problem = function () {
+    var filled = picks.filter(function (p) { return read(p.field); });
+    if (!get()) return null;
+    if (!read(stem)) return number ? name + " has no question text." : "Write the question.";
+    if (filled.length < 2) return (number ? name : "The question") + " needs at least two choices.";
+    if (!filled.some(function (p) { return p.letter === answer; }))
+      return "Mark the right answer" + whose + ".";
+    return null;
+  };
+  readers.push(get);
+  return section;
+}
+
+// Turn typed paragraphs into line breaks, so a label stays with its text.
+function flat(html) {
+  return html.replace(/<div[^>]*>\s*<br\s*\/?>\s*<\/div>/gi, "<br>").replace(/<(div|p)[^>]*>/gi, "<br>")
+    .replace(/<\/(div|p)>/gi, "").replace(/^(<br\s*\/?>)+/i, "");
+}
+
+function escape(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r?\n/g, "<br>");
+}
+
+function lueurLoad(n) {
+  note = n;
+  readers = [];
+  form.textContent = "";
+  document.getElementById("cloze").hidden = !n.cloze;
+  var hidden = [];
+  n.names.forEach(function (name, i) {
+    var value = n.fields[i] || "";
+    if (n.quiz === "choice" && name === "Question") return form.append(question(0, value));
+    if (n.quiz !== "passage" || !/^Question \d$/.test(name)) return simple(name, value, name === "Passage");
+    var number = Number(name.slice(-1));
+    var section = question(number, value);
+    form.append(section);
+    // Start with four questions; more appear on request.
+    if (number > 4 && !value) { section.hidden = true; hidden.push(section); }
+    if (number === 7 && hidden.length) {
+      var more = el("button", "", "Add another question");
+      more.id = "more";
+      more.onclick = function () {
+        hidden.shift().hidden = false;
+        if (!hidden.length) more.remove();
+      };
+      form.append(more);
+    }
+  });
+  original = JSON.stringify(values());
+  window.scrollTo(0, 0);
+}
+
+// Setting an empty value goes back to the standard color.
+function lueurLook(look) {
+  document.documentElement.style.setProperty("--canvas", look.canvas);
+  document.documentElement.style.setProperty("--accent", look.accent);
+}
+
+function values() { return readers.map(function (r) { return r(); }); }
+
+function lueurRead() {
+  var fields = values();
+  var problem = null;
+  readers.forEach(function (r) { problem = problem || (r.problem && r.problem()); });
+  if (note.quiz === "choice" && !fields[0]) problem = "Write the question.";
+  if (note.quiz === "passage" && !problem) {
+    if (!fields[1]) problem = "Add the passage text.";
+    else if (!fields.slice(2, 9).some(Boolean)) problem = "Add at least one question.";
+  }
+  return { fields: fields, changed: JSON.stringify(fields) !== original, problem: problem };
+}
+
+function nextCloze() {
+  var top = 0;
+  values().join(" ").replace(/\{\{c(\d+)::/g, function (_, n) { top = Math.max(top, Number(n)); });
+  return top + 1;
+}
+
+document.getElementById("bar").querySelectorAll("button").forEach(function (b) {
+  b.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep the selection
+  b.addEventListener("click", function () {
+    if (b.dataset.do !== "cloze") return document.execCommand(b.dataset.do);
+    var range = getSelection().rangeCount && getSelection().getRangeAt(0);
+    if (!range || !range.startContainer.parentElement.closest(".field")) return;
+    var holder = el("div");
+    holder.append(range.cloneContents());
+    document.execCommand("insertHTML", false, "{{c" + nextCloze() + "::" + holder.innerHTML + "}}");
+  });
+});
+
+// Paste as plain text, so another page's fonts and colors don't come along.
+document.addEventListener("paste", function (e) {
+  if (e.defaultPrevented) return;
+  e.preventDefault();
+  var text = e.clipboardData.getData("text/plain");
+  var image = Array.prototype.find.call(e.clipboardData.files, function (f) { return /^image\//.test(f.type); });
+  if (text || !image) return document.execCommand("insertHTML", false, escape(text));
+  var reader = new FileReader();
+  reader.onload = function () {
+    var name = "pasted-" + Date.now() + "." + image.type.split("/")[1].replace("jpeg", "jpg").replace("svg+xml", "svg");
+    webkit.messageHandlers.media.postMessage([name, reader.result.split(",")[1]]).then(function (saved) {
+      document.execCommand("insertHTML", false, '<img src="' + saved + '">');
+    });
+  };
+  reader.readAsDataURL(image);
+});
+</script></body></html>

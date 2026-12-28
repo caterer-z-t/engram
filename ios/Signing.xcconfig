@@ -1,0 +1,7 @@
+// Defaults. To sign for your own devices without picking a team in Xcode each
+// time the project is regenerated, put DEVELOPMENT_TEAM = <id> in
+// Local.xcconfig, which git ignores.
+// The app's first name was Engram. A new identifier would make it a new app
+// with no cards, so this stays.
+PRODUCT_BUNDLE_IDENTIFIER = io.github.caterer-z-t.engram
+#include? "Local.xcconfig"

@@ -1,0 +1,3 @@
+[toolchain]
+# Keep in step with ../anki/rust-toolchain.toml
+channel = "1.99.0"
