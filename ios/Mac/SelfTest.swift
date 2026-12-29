@@ -24,7 +24,8 @@ enum SelfTest {
                 try expect(try await count("Edited", store), 0, "cards deleted on the iPhone and iPad")
                 try await settle(store)
                 let mcat = store.decks.first { $0.name == "MCAT" }
-                try expect(store.decks.filter { $0.parent == mcat?.id && $0.tint == "green" }.count, 2, "green decks in the class")
+                try expect(store.decks.filter { $0.parent == mcat?.id && $0.tint == "green" }.count, 3, "green decks and class in the class")
+                try expect(store.decks.filter { ["MCAT::Exam 2", "Exam 1::CARS"].contains($0.path) }.count, 2, "classes nested on the iPhone and iPad")
                 try expect(try await count("\"deck:MCAT::Biology\"", store), 3, "cards moved on the iPhone")
                 try await Hub.stop()
                 store.disconnect()
@@ -34,6 +35,7 @@ enum SelfTest {
             case "occlusion": try await OcclusionTest.run(store)
             case "stats": try await StatsTest.run(store)
             case "site": try await SitePictures.run(store)
+            case "folders": try await SitePictures.folders(store)
             default: throw EngineError(message: "unknown step", kind: "")
             }
             print("Mac \(step): ok")

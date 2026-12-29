@@ -37,6 +37,16 @@ struct AppearanceView: View {
                 Section {
                     Button("Back to the standard look") { theme.reset() }.disabled(theme.isStandard)
                 }
+                #if os(iOS)
+                // The Mac says this under About lueur.
+                Section {
+                    Link("Get the source code", destination: URL(string: "https://github.com/caterer-z-t/lueur")!)
+                } header: {
+                    Text("About lueur")
+                } footer: {
+                    Text("lueur is independent of Anki, and grateful to the people who make it. Their open source engine is what lueur is built on. Free software under the GNU AGPL, version 3 or later, without any warranty.")
+                }
+                #endif
             }
             .formStyle(.grouped)
             .themedBackground()

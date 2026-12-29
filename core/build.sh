@@ -10,9 +10,12 @@ if [ -f "$stamp" ] && [ -z "$(find "${sources[@]}" -newer "$stamp" -print -quit)
 fi
 mkdir -p target
 touch "$stamp.new"
+# Keep this Mac's folder names out of the program. The last match counts.
+paths="--remap-path-prefix=$HOME=~"$'\x1f'"--remap-path-prefix=$(cd .. && pwd)=lueur"
 # Start from a clean environment: Xcode's iOS settings break the parts of the
 # build that have to run on the Mac.
 env -i HOME="$HOME" DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}" \
   PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/opt/anaconda3/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+  CARGO_ENCODED_RUSTFLAGS="$paths" \
   cargo build --release "$@"
 mv "$stamp.new" "$stamp"

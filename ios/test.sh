@@ -67,6 +67,8 @@ run "$phone" phone9 testStatistics & a=$!; run "$ipad" ipad9 testStatistics & b=
 run "$phone" phone6 testMakeClass
 run "$ipad" ipad6 testUseClass
 run "$phone" phone7 testMoveCards
+run "$phone" phone12 testNestClasses
+run "$ipad" ipad12 testSeesNestedClasses
 run "$phone" phone8 testMathAndPhoto
 run "$ipad" ipad8 testSeesPhoto
 run "$phone" phone10 testOcclusion & a=$!; run "$ipad" ipad10 testOcclusion & b=$!; both $a $b

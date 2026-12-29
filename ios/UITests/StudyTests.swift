@@ -441,6 +441,65 @@ final class StudyTests: XCTestCase {
         sleep(4) // let the closing sync finish
     }
 
+    /// Classes in classes: make one from a class's menu, and drag another in.
+    func testNestClasses() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        tap(app.staticTexts["MCAT"].firstMatch)
+        tap(app.buttons["Deck options"])
+        tap(app.buttons["New class in this class…"])
+        let field = app.alerts.textFields.firstMatch
+        XCTAssert(field.waitForExistence(timeout: 5))
+        type("Exam 1", into: field)
+        tap(app.alerts.buttons["Save"])
+        XCTAssert(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        tap(app.navigationBars.buttons.firstMatch)
+        XCTAssert(app.staticTexts["Exam 1"].waitForExistence(timeout: 10))
+        make("New deck", named: "CARS")
+        drag("CARS", onto: "Exam 1")
+        XCTAssert(app.staticTexts["Drag decks here"].waitForNonExistence(timeout: 10), "the inner class should hold the deck")
+        make("New class", named: "Exam 2")
+        drag("Exam 2", onto: "MCAT")
+        sleep(2)
+        capture("nested")
+        // Each class hides only what is in it.
+        tap(app.buttons["Hide decks in Exam 1"])
+        XCTAssert(app.staticTexts["CARS"].waitForNonExistence(timeout: 5))
+        XCTAssert(app.staticTexts["Exam 2"].exists)
+        tap(app.buttons["Show decks in Exam 1"])
+        XCTAssert(app.staticTexts["CARS"].waitForExistence(timeout: 5))
+        tap(app.buttons["Hide decks in MCAT"])
+        for name in ["Exam 1", "CARS", "Exam 2"] {
+            XCTAssert(app.staticTexts[name].waitForNonExistence(timeout: 5), "\(name) should be in MCAT")
+        }
+        tap(app.buttons["Show decks in MCAT"])
+        tap(app.staticTexts["CARS"].firstMatch)
+        XCTAssert(app.staticTexts["MCAT \u{203A} Exam 1"].waitForExistence(timeout: 10), "the deck should say where it is")
+        capture("nested-deck")
+        XCUIDevice.shared.press(.home)
+        sleep(4) // let the closing sync finish
+    }
+
+    /// The other device: the classes in classes are here, and one can come out.
+    func testSeesNestedClasses() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launch()
+        XCTAssert(app.staticTexts["CARS"].waitForExistence(timeout: 20), "the inner class should sync")
+        tap(app.staticTexts["CARS"].firstMatch)
+        let place = app.staticTexts["MCAT \u{203A} Exam 1"]
+        XCTAssert(place.waitForExistence(timeout: 10))
+        capture("nested")
+        tap(app.staticTexts["Exam 1"].firstMatch)
+        tap(app.buttons["Deck options"])
+        tap(app.buttons["Move to class"])
+        tap(app.buttons["Take out of MCAT"])
+        sleep(2)
+        tap(app.staticTexts["CARS"].firstMatch)
+        XCTAssert(place.waitForNonExistence(timeout: 10), "Exam 1 should bring its deck out with it")
+        XCUIDevice.shared.press(.home)
+        sleep(4) // let the closing sync finish
+    }
+
     /// Picks the newest photo, once the page has asked for an image.
     private func choosePhoto() {
         tap(app.buttons["Photo Library"])

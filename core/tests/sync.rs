@@ -30,7 +30,8 @@ fn start_hub(base: &Path) -> (Hub, String) {
         .spawn()
         .unwrap();
     let hub = Hub(child);
-    for _ in 0..100 {
+    // An unoptimized hub takes several seconds to start, more on a busy Mac.
+    for _ in 0..1200 {
         if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
             return (hub, format!("http://127.0.0.1:{port}/"));
         }
@@ -339,6 +340,33 @@ fn classes_and_colors_reach_the_other_device() {
     assert_eq!(deck(&phone, &mcat), Value::Null);
     assert_eq!((&deck(&phone, &bio)["path"], &deck(&phone, &bio)["total"]), (&json!("Biology"), &json!(1)));
     assert_eq!(deck(&phone, &math)["tint"], "");
+
+    // Classes go inside classes, and decks with one name can be in each.
+    let mcat = add(&mac, json!({ "name": "MCAT", "class": true }));
+    call(&mac, "color_deck", json!({ "id": mcat, "color": "blue" }));
+    let exam1 = add(&mac, json!({ "name": "Practice exam 1", "parent": mcat, "class": true }));
+    let exam2 = add(&mac, json!({ "name": "Practice exam 2", "class": true }));
+    let cars1 = add(&mac, json!({ "name": "CARS", "parent": exam1 }));
+    let cars2 = add(&mac, json!({ "name": "CARS", "parent": exam2 }));
+    card(&cars1);
+    card(&cars2);
+    call(&mac, "move_deck", json!({ "id": exam2, "to": mcat }));
+    sync();
+    let path = |id: &Value| deck(&phone, id)["path"].clone();
+    assert_eq!(path(&cars1), "MCAT::Practice exam 1::CARS");
+    assert_eq!(path(&cars2), "MCAT::Practice exam 2::CARS", "a class brings its decks");
+    assert_eq!((&deck(&phone, &cars2)["tint"], &deck(&phone, &mcat)["total"]), (&json!("blue"), &json!(2)));
+    assert_eq!(deck(&phone, &exam2)["class"], true);
+    assert!(phone.call("move_deck", &json!({ "id": mcat, "to": exam1 })).is_err(), "not into a class inside it");
+    call(&phone, "rename_deck", json!({ "id": mcat, "name": "Med school" }));
+    call(&phone, "remove_class", json!({ "id": exam1 }));
+    sync();
+    assert_eq!(deck(&mac, &cars1)["path"], "Med school::CARS");
+    assert_eq!(deck(&mac, &cars2)["path"], "Med school::Practice exam 2::CARS");
+    // Two of the same name can't share a place, and neither is lost.
+    call(&mac, "remove_class", json!({ "id": exam2 }));
+    assert_eq!(deck(&mac, &mcat)["total"], 2);
+    assert_ne!(deck(&mac, &cars1)["path"], deck(&mac, &cars2)["path"]);
 
     // One with cards of its own turns into an ordinary deck.
     let physics = add(&mac, json!({ "name": "Physics", "class": true }));

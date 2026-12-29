@@ -45,8 +45,9 @@
       decks: [
         { id: "mcat", name: "MCAT", cls: true, color: "green" },
         { id: "bio", name: "Biology", parent: "mcat" },
-        { id: "pass", name: "Passages", parent: "mcat", color: "purple" },
         { id: "phys", name: "Physics", parent: "mcat", color: "blue" },
+        { id: "exam", name: "Practice exam 1", cls: true, parent: "mcat" },
+        { id: "pass", name: "Passages", parent: "exam", color: "purple" },
         { id: "span", name: "Spanish", cls: true, color: "orange" },
         { id: "verbs", name: "Verbs", parent: "span" },
         { id: "calc", name: "Calculus", color: "blue" },
@@ -92,7 +93,9 @@
     },
     place: function (doc, op) {
       var deck = byId(doc.decks, op.deck);
-      if (deck) deck.parent = op.parent;
+      // A class can't go inside itself, or inside a class it holds.
+      if (!deck || (op.parent && parts(doc, op.deck).indexOf(op.parent) >= 0)) return [];
+      deck.parent = op.parent;
       return [op.deck];
     },
     color: function (doc, op) {
@@ -221,8 +224,13 @@
 
   // MARK: Reading a device's cards
 
+  // A deck and everything inside it, however deep.
   function parts(doc, id) {
-    return doc.decks.filter(function (d) { return d.id === id || d.parent === id; }).map(function (d) { return d.id; });
+    return doc.decks.filter(function (d) { return d.parent === id; }).reduce(function (all, d) { return all.concat(parts(doc, d.id)); }, [id]);
+  }
+  function placeOf(doc, deck) {
+    var parent = deck.parent && byId(doc.decks, deck.parent);
+    return (parent ? placeOf(doc, parent) + " › " : "") + deck.name;
   }
   function cardsIn(doc, id) {
     var ids = parts(doc, id);
@@ -234,7 +242,7 @@
   }
   function colorOf(doc, deck) {
     var parent = deck.parent && byId(doc.decks, deck.parent);
-    return deck.color || (parent && parent.color) || "";
+    return deck.color || (parent ? colorOf(doc, parent) : "");
   }
   function nextCard(d) {
     var cards = cardsIn(d.doc, d.ui.deck), only = d.ui.only && byId(cards, d.ui.only);
@@ -268,27 +276,28 @@
 
   function drawList(d) {
     var doc = d.doc;
-    function row(deck, inside) {
+    function pad(deep) { return deep ? ' style="padding-left:' + deep * 20 + 'px"' : ""; }
+    function row(deck, deep) {
       var n = counts(doc, deck.id), color = colorOf(doc, deck), open = !d.ui.closed[deck.id];
-      return '<div class="row' + (inside ? " inside" : "") + (d.id !== "phone" && d.ui.deck === deck.id ? " on" : "") + lit(d, deck.id) + '" data-drop="' + (deck.cls ? deck.id : deck.parent || "") + '">' +
+      return '<div class="row' + (d.id !== "phone" && d.ui.deck === deck.id ? " on" : "") + lit(d, deck.id) + '" data-drop="' + (deck.cls ? deck.id : deck.parent || "") + '"' + pad(deep) + '>' +
         (deck.cls ? button("fold", deck.id, icon(open ? "down" : "right"), "fold", 'aria-expanded="' + open + '" aria-label="Decks in ' + esc(deck.name) + '"') : "") +
         button("open", deck.id,
           '<span class="tint" style="color:' + (COLORS[color] || "var(--muted)") + '">' + icon(deck.cls ? "folder" : "deck") + "</span>" +
           '<span class="name">' + esc(deck.name) + '</span><span class="n new">' + (n[0] || "") + '</span><span class="n learn">' + (n[1] || "") + "</span>",
-          "deck" + (deck.cls ? " cls" : ""), deck.cls ? "" : 'data-drag="' + deck.id + '"') +
+          "deck" + (deck.cls ? " cls" : ""), 'data-drag="' + deck.id + '"') +
         "</div>";
     }
     var html = '<div class="bar"><b>' + (d.id === "phone" ? "Decks" : "") + "</b><span>" + iconButton("menu", "add", "plus", "Add") +
       iconButton("syncnow", "", linked(d) ? "sync" : "off", "Sync") + '</span></div><div class="scroll list" data-scroll="list"><h4>Classes</h4>';
-    doc.decks.filter(function (x) { return x.cls; }).forEach(function (cls) {
-      html += row(cls);
-      if (d.ui.closed[cls.id]) return;
-      var inside = doc.decks.filter(function (x) { return x.parent === cls.id; });
-      html += inside.map(function (x) { return row(x, true); }).join("") ||
-        '<div class="hint" data-drop="' + cls.id + '">Drag decks here</div>';
-    });
+    function tree(deck, deep) {
+      if (!deck.cls || d.ui.closed[deck.id]) return row(deck, deep);
+      var inside = doc.decks.filter(function (x) { return x.parent === deck.id; });
+      return row(deck, deep) + (inside.map(function (x) { return tree(x, deep + 1); }).join("") ||
+        '<div class="hint" data-drop="' + deck.id + '"' + pad(deep + 1) + '>Drag decks here</div>');
+    }
+    html += doc.decks.filter(function (x) { return x.cls && !x.parent; }).map(function (x) { return tree(x, 0); }).join("");
     var loose = doc.decks.filter(function (x) { return !x.cls && !x.parent; });
-    html += '<h4 data-drop="">Decks</h4>' + (loose.map(function (x) { return row(x); }).join("") ||
+    html += '<h4 data-drop="">Decks</h4>' + (loose.map(function (x) { return row(x, 0); }).join("") ||
       '<div class="hint" data-drop="">Drag a deck here to take it out of its class</div>');
     return '<nav class="side" aria-label="Decks">' + html + "</div>" +
       button("sheet", "looks", icon("palette") + "Appearance", "looks") + "</nav>";
@@ -422,11 +431,12 @@
       var deck = byId(d.doc.decks, ui.sheet.slice(6));
       title = "Color for " + esc(deck.name);
       body = swatches("paint", COLORS, deck.color || "", deck.parent ? "Same as its class" : "No color") + "<p>" +
-        (deck.cls ? "Decks in this class use its color unless you give them their own." : deck.parent ? "With no color of its own, this deck uses its class's color." : "") + "</p>";
+        (deck.cls ? "What's in this class uses its color unless you give it its own." : deck.parent ? "With no color of its own, this deck uses its class's color." : "") + "</p>";
       foot = button("close", "", "Done", "go");
-    } else if (ui.sheet === "class") {
-      title = "New class";
-      body = '<p>A class holds decks, like a folder.</p><label>Name<input name="name" maxlength="24" autocomplete="off"></label>';
+    } else if (ui.sheet.indexOf("class:") === 0) {
+      var into = byId(d.doc.decks, ui.sheet.slice(6));
+      title = "New class" + (into ? " in " + esc(into.name) : "");
+      body = '<p>A class holds decks and other classes, like a folder.</p><label>Name<input name="name" maxlength="24" autocomplete="off"></label>';
       foot = button("close", "", "Cancel", "plain") + button("saveclass", "", "Save", "go");
     } else {
       var kind = ui.kind || "Basic";
@@ -449,11 +459,13 @@
     function item(act, arg, label, cls) { items.push(button(act, arg, label, cls)); }
     if (kind === "add") {
       item("sheet", "card", "New card");
-      item("sheet", "class", "New class");
+      item("sheet", "class:", "New class");
     } else if (kind === "deck") {
       var deck = byId(doc.decks, id);
       item("sheet", "color:" + id, "Color…");
-      if (!deck.cls) doc.decks.filter(function (x) { return x.cls && x.id !== deck.parent; }).forEach(function (x) { item("place", x.id, "Move to " + esc(x.name)); });
+      if (deck.cls) item("sheet", "class:" + id, "New class in this class…");
+      var within = parts(doc, id);
+      doc.decks.filter(function (x) { return x.cls && x.id !== deck.parent && within.indexOf(x.id) < 0; }).forEach(function (x) { item("place", x.id, "Move to " + esc(placeOf(doc, x))); });
       if (deck.parent) item("place", "", "Take out of " + esc(byId(doc.decks, deck.parent).name));
     } else if (kind === "card") {
       item("peek", id, "Edit");
@@ -462,7 +474,7 @@
       item("remove", id, "Delete", "danger");
     } else {
       items.push("<h4>Move to deck</h4>");
-      doc.decks.filter(function (x) { return !x.cls; }).forEach(function (x) { item("moveto", x.id, esc(x.name)); });
+      doc.decks.filter(function (x) { return !x.cls; }).forEach(function (x) { item("moveto", x.id, esc(placeOf(doc, x))); });
     }
     return '<div class="cover" data-act="nomenu"></div><div class="menu" style="left:' + menu.x + "px;top:" + menu.y + 'px">' + items.join("") + "</div>";
   }
@@ -589,8 +601,10 @@
     saveclass: function (d) {
       var name = field(d, "name");
       if (!name) return problem(d, "Give it a name."), true;
+      var parent = d.ui.sheet.slice(6);
       d.ui.sheet = "";
-      change(d, { type: "addDeck", deck: { id: "d" + ++made, name: name, cls: true } });
+      if (parent) d.ui.closed[parent] = false;
+      change(d, { type: "addDeck", deck: { id: "d" + ++made, name: name, cls: true, parent: parent } });
     },
     savecard: function (d) {
       var deck = byId(d.doc.decks, d.ui.deck), front = field(d, "front");
@@ -790,10 +804,10 @@
       scene: function (d) { d.ui = { deck: "bio", studying: true, only: "cell1", closed: {} }; },
       show: function (d) { return [["show"], [function () { return wait(1600); }], ["peek", "cell1"], [function () { return wait(500); }], [coverPart, null], ["locked"]]; } },
     { id: "classes", name: "Classes for your decks", on: "mac",
-      text: "Drag Calculus onto MCAT. With a finger, hold the deck until it lifts, then drag. Studying a class studies all its decks.",
+      text: "Drag Calculus onto Practice exam 1, a class inside MCAT. With a finger, hold the deck until it lifts, then drag. Studying a class studies everything in it.",
       anki: "Anki can put decks inside decks. lueur gives them folders of their own, and makes them easy to fill.",
       scene: function (d) { d.ui = { deck: "calc", closed: {} }; },
-      show: function (d) { return [["menu", "deck:calc"], ["place", "mcat"], ["open", "mcat"]]; } },
+      show: function (d) { return [["menu", "deck:calc"], ["place", "exam"], ["open", "mcat"]]; } },
     { id: "colors", name: "Deck colors", on: "mac",
       text: "Pick a color for a deck or a whole class. It shows up on every device.",
       anki: "Anki doesn't color decks.",

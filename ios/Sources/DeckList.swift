@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The decks, with classes first. Decks can be dragged into and out of classes.
+/// The decks, with classes first. Decks and classes can be dragged into and out of classes.
 struct DeckList: View {
     @Binding var selected: Int?
     @EnvironmentObject private var store: Store
@@ -271,6 +271,7 @@ struct DeckMenu: View {
     var body: some View {
         if deck.isClass {
             Button("New deck in this class…", systemImage: "plus.rectangle.on.rectangle") { store.deckAction = .add(deck) }
+            Button("New class in this class…", systemImage: "folder.badge.plus") { store.deckAction = .addClassIn(deck) }
         }
         Button("Statistics", systemImage: "chart.bar") { store.sheet = .stats(deck) }
         Button("Color…", systemImage: "paintpalette") { store.sheet = .color(deck) }

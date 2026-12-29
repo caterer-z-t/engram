@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install lueur</title>
-<meta name="description" content="Build lueur for your Mac, iPhone and iPad, and set up syncing between them.">
+<meta name="description" content="Download lueur for Mac, and set up syncing with your iPhone and iPad.">
 <meta property="og:title" content="Install lueur">
-<meta property="og:description" content="Build lueur for your Mac, iPhone and iPad, and set up syncing between them.">
+<meta property="og:description" content="Download lueur for Mac, and set up syncing with your iPhone and iPad.">
 <meta property="og:image" content="https://caterer-z-t.github.io/lueur/img/share.jpg">
 <link rel="icon" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/touch.png">
@@ -15,46 +15,38 @@
 <body>
 <header class="top"><nav aria-label="Site"><a class="home" href="./"><img src="img/icon.webp" alt="">lueur</a><a href="install.html" aria-current=page>Install</a><a href="guide.html">Guide</a><a href="https://github.com/caterer-z-t/lueur">GitHub</a></nav></header>
 <div class="wrap doc">
-<aside class="contents" aria-label="On this page"><a href="#need">What you need</a><a href="#tools">1. Get the tools</a><a href="#mac">2. Build the Mac app</a><a href="#devices">3. Put it on an iPhone or iPad</a><a href="#sync">4. Connect them</a><a href="#seven">The 7-day limit</a><a href="#update">Update lueur</a><a href="#trouble">If something goes wrong</a></aside>
+<aside class="contents" aria-label="On this page"><a href="#need">What you need</a><a href="#mac">1. On your Mac</a><a href="#devices">2. On an iPhone or iPad</a><a href="#sync">3. Connect them</a><a href="#seven">The 7-day limit</a><a href="#update">Update lueur</a><a href="#trouble">If something goes wrong</a><a href="#build">Build it yourself</a></aside>
 <main>
 <h1>Install lueur</h1>
-<p class="lede">lueur isn't in the App Store, so your Mac builds it from the source code. You copy a few commands, then press Run in Xcode for each iPhone or iPad.</p>
-<p>lueur is <a href="./#progress">a work in progress</a>. The main catch: with a free Apple account, the iPhone and iPad apps have to be installed again <a href="#seven">every 7 days</a>.</p>
+<p class="lede">Download lueur for your Mac. It's free, and you don't need Xcode. The iPhone and iPad download is on its way.</p>
+<div class="downloads">
+<a class="cta" href="https://github.com/caterer-z-t/lueur/releases/latest/download/lueur-mac.zip">Download for Mac</a>
+<span class="cta soon">iPhone and iPad: coming soon</span>
+</div>
+<p>Want it on your iPhone or iPad today? <a href="#devices">Here's how</a>. lueur is <a href="./#progress">a work in progress</a>, and isn't in the App Store.</p>
+<div class="note" id="warning"><p><b>Your Mac will warn you the first time.</b> The message says <q>Apple could not verify “lueur” is free of malware</q> and offers <b>Move to Trash</b>. That doesn't mean it found anything. It means Apple hasn't checked lueur, because that takes a $99 a year membership I don't pay for.</p>
+<p><b>What to do:</b> choose <b>Done</b>, not Move to Trash. Then open <b>System Settings &gt; Privacy &amp; Security</b>, scroll down to <b>Security</b> and choose <b>Open Anyway</b> beside lueur.</p>
+<p>Only do this if you downloaded lueur from this page. You can read <a href="https://github.com/caterer-z-t/lueur">all of its code</a>, or <a href="build.html">build it yourself</a> to avoid the warning.</p></div>
 <section id="need"><h2>What you need</h2>
 <ul>
-<li>A Mac with Apple silicon (M1 or later) that can run a current version of Xcode</li>
-<li>For the iPhone or iPad: iOS or iPadOS 17 or later, and a cable</li>
-<li>An Apple account. A free one works, with <a href="#seven">one catch</a></li>
+<li>A Mac with Apple silicon (M1 or later) and macOS 14 or later</li>
+<li>For an iPhone or iPad: iOS or iPadOS 17 or later</li>
 </ul>
 </section>
-<section id="tools"><h2>1. Get the tools</h2>
+<section id="mac"><h2>1. On your Mac</h2>
 <ol>
-<li>Install <b>Xcode</b> from the App Store. It's large, so this takes a while. Open it once and let it finish setting up, including iOS support if you want the iPhone or iPad app.</li>
-<li>Install <b>Homebrew</b> by following <a href="https://brew.sh">brew.sh</a>.</li>
-<li>Open the Terminal app and install what lueur is built with:</li>
-</ol><div class="cmd"><pre><code>brew install rustup protobuf xcodegen</code></pre></div>
-</section>
-<section id="mac"><h2>2. Build the Mac app</h2>
-<p>Download lueur, then the version of Anki's source that it uses:</p><div class="cmd"><pre><code>git clone https://github.com/caterer-z-t/lueur.git
-cd lueur
-core/get-anki.sh</code></pre></div><p>Build it and put it in Applications. The first time takes several minutes.</p><div class="cmd"><pre><code>ios/install-mac.sh</code></pre></div><p>Open <b>lueur</b> from Applications. If you only want it on your Mac, you're done.</p>
-</section>
-<section id="devices"><h2>3. Put it on an iPhone or iPad</h2>
-<h3>Give the app its own ID</h3>
-<p>Apple needs every app ID to be unique, so make up your own. Replace <code>yourname</code>, using only letters, numbers and hyphens. Keep the same ID from then on: with a new one, your device treats lueur as a different, empty app.</p><div class="cmd"><pre><code>echo 'PRODUCT_BUNDLE_IDENTIFIER = com.yourname.lueur' &gt; ios/Local.xcconfig
-(cd ios &amp;&amp; xcodegen generate)
-open ios/lueur.xcodeproj</code></pre></div><h3>Run it</h3>
-<ol>
-<li>In Xcode, open <b>Settings</b> and add your Apple account under <b>Accounts</b> (called <b>Apple Accounts</b> in newer versions).</li>
-<li>Click the blue <b>lueur</b> icon at the top of the file list, choose the <b>lueur</b> target, then <b>Signing &amp; Capabilities</b>. Pick your name as the team.</li>
-<li>Plug in the device, unlock it and tap <b>Trust</b>.</li>
-<li>On the device, turn on <b>Settings &gt; Privacy &amp; Security &gt; Developer Mode</b>. After it restarts, unlock it and tap <b>Turn On</b>.</li>
-<li>In Xcode, choose the scheme <b>lueur</b> (not lueur Mac) and your device at the top of the window, then press <b>▶</b>.</li>
-<li>If the device says <b>Untrusted Developer</b>, open <b>Settings &gt; General &gt; VPN &amp; Device Management</b>, tap your account, then <b>Trust</b>. Open lueur again.</li>
+<li><a href="https://github.com/caterer-z-t/lueur/releases/latest/download/lueur-mac.zip">Download lueur for Mac</a>. If it isn't unpacked already, double-click the file.</li>
+<li>Drag <b>lueur</b> into your Applications folder and open it. When <a href="#warning">the warning</a> appears, choose <b>Done</b>, not Move to Trash.</li>
+<li>Open <b>System Settings &gt; Privacy &amp; Security</b>, scroll down to <b>Security</b> and choose <b>Open Anyway</b> beside lueur. Confirm with your Mac's password.</li>
 </ol>
-<p>Repeat steps 3 to 6 for each device.</p>
+<p>You only do that once for each version. <a href="https://support.apple.com/en-us/102445">What Apple says about this</a></p>
+<p>If you only want lueur on your Mac, you're done.</p>
 </section>
-<section id="sync"><h2>4. Connect them</h2>
+<section id="devices"><h2>2. On an iPhone or iPad</h2>
+<p><b>The download is coming soon.</b> Apple doesn't let an iPhone or iPad open an app from a plain download, so it will be added with a free app called <a href="https://altstore.io">AltStore</a>. Right now, AltStore's Mac helper <a href="https://github.com/altstoreio/AltStore/issues/1922">turns down correct Apple passwords</a>, so I'm waiting for that to be fixed.</p>
+<p><b>If you'd like it today,</b> and don't mind using Xcode and the Terminal, you can <a href="build.html">build it yourself</a>. It's the same app, and it syncs with your Mac the same way.</p>
+</section>
+<section id="sync"><h2>3. Connect them</h2>
 <ol>
 <li>On the Mac, open <b>lueur &gt; Sync Settings…</b>, make up a username and a new password, and choose <b>Turn on syncing</b>. It shows the Mac's address.</li>
 <li>On the iPhone or iPad, on the same Wi-Fi, tap the <b>cloud</b> icon. Enter that address with the same username and password.</li>
@@ -64,21 +56,27 @@ open ios/lueur.xcodeproj</code></pre></div><h3>Run it</h3>
 <p>The first time, a device that already has cards may ask which cards to keep. The side you don't choose is replaced, including its review history.</p>
 </section>
 <section id="seven"><h2>The 7-day limit</h2>
-<p>With a free Apple account, Apple lets the app open for 7 days at a time on an iPhone or iPad. Plug the device in and press <b>▶</b> again to renew it. Your cards stay on the device. A paid Apple Developer membership makes it a year. The Mac app has no limit.</p>
+<p>With a free Apple account, Apple lets the app open for 7 days at a time on an iPhone or iPad. If you built it yourself, <a href="build.html#seven">your Mac can renew it for you</a>. Your cards stay on the device, so don't delete the app. The Mac app has no limit.</p>
 </section>
 <section id="update"><h2>Update lueur</h2>
-<p>Quit lueur on the Mac first. This keeps your cards.</p><div class="cmd"><pre><code>git pull
-ios/install-mac.sh</code></pre></div><p>Then press <b>▶</b> in Xcode for each iPhone and iPad. If the build complains about Anki's source after an update, move the <code>anki</code> folder to the Trash and run <code>core/get-anki.sh</code> again.</p>
+<p>Your cards stay where they are.</p>
+<ul>
+<li><b>Mac:</b> quit lueur, download it again, and replace the one in Applications. Then allow it in System Settings again, as in <a href="#mac">step 1</a>.</li>
+<li><b>iPhone and iPad:</b> follow <a href="build.html#update">the update steps</a> for the version you built.</li>
+</ul>
 </section>
 <section id="trouble"><h2>If something goes wrong</h2>
-<h3>Xcode says the ID isn't available</h3><p>Someone already uses it. Choose another in <code>ios/Local.xcconfig</code>, then run <code>xcodegen generate</code> in the <code>ios</code> folder.</p>
-<h3>Xcode forgot my team</h3><p>That happens when the project is generated again, such as by <code>install-mac.sh</code>. Pick your team again under Signing &amp; Capabilities.</p>
-<h3>Xcode can't use my device</h3><p>If the device has a newer iOS than your Xcode knows, update Xcode. Also check that Developer Mode is on.</p>
+<h3>The Mac says it could not verify lueur is free of malware</h3><p>That's expected. <a href="#warning">Here's why, and what to do</a>.</p>
+<h3>The iPhone or iPad says Untrusted Developer</h3><p>Open <b>Settings &gt; General &gt; VPN &amp; Device Management</b>, tap your account, then <b>Trust</b>.</p>
+<h3>There's no Open Anyway button</h3><p>Try to open lueur again first. The button only shows for about an hour after that.</p>
 <h3>The iPhone or iPad can't find the Mac</h3><p>Check that both are on the same Wi-Fi and the Mac is awake. On the device, look under <b>Settings &gt; Privacy &amp; Security &gt; Local Network</b> and turn lueur on. Guest and school networks often block devices from reaching each other.</p>
+</section>
+<section id="build"><h2>Build it yourself</h2>
+<p>If you have Xcode and don't mind the Terminal, you can <a href="build.html">build lueur from its source code</a> instead. You don't need AltStore for that.</p>
 </section>
 </main>
 </div>
-<footer class="end"><div class="wrap">lueur is a personal project built on <a href="https://apps.ankiweb.net">Anki</a>'s open source engine. It isn't made or endorsed by the Anki team.</div></footer>
+<footer class="end"><div class="wrap"><img class="ode" src="img/koda.webp" alt="Koda, a golden retriever in a bandana" title="for Koda" width="200" height="260" loading="lazy"><p>lueur is independent of <a href="https://apps.ankiweb.net">Anki</a>, and grateful to the people who make it. Their open source engine is what lueur is built on.</p><img class="ode" src="img/anna.webp" alt="Anna, waving" title="for Anna" width="207" height="260" loading="lazy"></div></footer>
 <script>
 document.querySelectorAll(".cmd").forEach(function (box) {
   var b = document.createElement("button");

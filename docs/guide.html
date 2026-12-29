@@ -74,9 +74,14 @@
 <p>The magnifying glass searches every deck. Anki's search terms work too, such as <code>tag:enzymes</code>.</p>
 </section>
 <section id="classes"><h2>Classes and colors</h2>
-<figure class="narrow"><img src="img/phone-list.webp" width="600" height="1298" alt="The deck list on an iPhone, with MCAT and Spanish classes and their colored decks"></figure>
 <p>A class is a folder for decks. Make one with <b>+ &gt; New class</b>, then drag decks onto it. On an iPhone or iPad, hold the deck until it lifts, then move right away. Dragging a deck to the <b>Decks</b> heading's section takes it out again. If you'd rather not drag, use <b>Move to class</b> in the deck's menu.</p>
-<p>Opening a class shows and studies the cards of all its decks. The arrow beside it hides or shows them.</p>
+<h3>Classes inside classes</h3>
+<p>Classes can hold other classes, as deep as you like. Here, MCAT holds a class for each practice exam, and each exam has its own Biochem and CARS decks:</p>
+<figure><img src="img/mac-folders.webp" width="1400" height="1008" alt="lueur on a Mac. The MCAT class holds the decks Bio and Psych and the classes Practice exam 1 and Practice exam 2, and each exam holds Biochem and CARS decks"></figure>
+<p>To make one, open a class's menu and choose <b>New class in this class…</b>, or drag one class onto another. When a deck is that deep, the top of its page says where it is.</p>
+<div class="pair"><figure class="narrow"><img src="img/phone-folders.webp" width="600" height="1298" alt="The same classes in the deck list on an iPhone, each level indented under the one that holds it"></figure>
+<figure class="narrow"><img src="img/phone-folder-menu.webp" width="600" height="1298" alt="The menu of Practice exam 1 on an iPhone, with New deck in this class and New class in this class at the top"></figure></div>
+<p>Opening a class shows and studies the cards of everything in it. The arrow beside it hides or shows its decks.</p>
 <p>Choose <b>Color…</b> in the menu of a deck or class. Decks take their class's color unless you give them their own.</p>
 </section>
 <section id="stats"><h2>Statistics</h2>
@@ -101,7 +106,7 @@
 </section>
 </main>
 </div>
-<footer class="end"><div class="wrap">lueur is a personal project built on <a href="https://apps.ankiweb.net">Anki</a>'s open source engine. It isn't made or endorsed by the Anki team.</div></footer>
+<footer class="end"><div class="wrap"><img class="ode" src="img/koda.webp" alt="Koda, a golden retriever in a bandana" title="for Koda" width="200" height="260" loading="lazy"><p>lueur is independent of <a href="https://apps.ankiweb.net">Anki</a>, and grateful to the people who make it. Their open source engine is what lueur is built on.</p><img class="ode" src="img/anna.webp" alt="Anna, waving" title="for Anna" width="207" height="260" loading="lazy"></div></footer>
 <script>
 document.querySelectorAll(".cmd").forEach(function (box) {
   var b = document.createElement("button");

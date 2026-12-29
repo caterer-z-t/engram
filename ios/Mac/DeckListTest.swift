@@ -62,6 +62,25 @@ enum DeckListTest {
         } else {
             print("  NOT CHECKED: clicks and picking up a deck, since another app stayed in front")
         }
+        // Classes go into classes the same way.
+        let exam = try await add("Exam 1", isClass: true)
+        await store.refresh()
+        try await pause()
+        // Now Classes, Exam 1, hint, MCAT, Calculus, Decks, Biology.
+        try await drop("lueur-deck:\(exam)", window, table, row: 3)
+        try check(store.deck(exam)?.path == "MCAT::Exam 1", "dropping a class on a class puts it in")
+        // Now Classes, MCAT, Calculus, Exam 1, hint, Decks, Biology.
+        try await drop("lueur-deck:\(biology)", window, table, row: 4)
+        try check(store.deck(biology)?.path == "MCAT::Exam 1::Biology", "and the inner class takes decks")
+        try await drop("lueur-deck:\(mcat)", window, table, row: 3)
+        try check(store.deck(mcat)?.path == "MCAT" && store.error == nil, "a class can't go inside itself")
+        store.testSelection = biology
+        try await pause()
+        try await picture(window, "mac-classes-nested")
+        store.closed = [exam]
+        try await pause()
+        try check(table.numberOfRows == 6, "closing the inner class hides only its decks")
+        store.closed = []
         store.sheet = store.deck(mcat).map { .color($0) }
         try await pause()
         try await picture(window.attachedSheet ?? window, "mac-color")

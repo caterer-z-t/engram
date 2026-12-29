@@ -77,6 +77,9 @@ enum Hub {
     private static func installProgram() throws {
         try? FileManager.default.removeItem(at: program)
         try FileManager.default.copyItem(at: bundled, to: program)
+        // In a downloaded lueur, files are marked as downloaded. You have allowed
+        // lueur by the time it runs, but macOS would stop this copy of its hub.
+        removexattr(program.path, "com.apple.quarantine", 0)
     }
 
     private static func load() async throws {

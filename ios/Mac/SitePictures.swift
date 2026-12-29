@@ -83,6 +83,65 @@ enum SitePictures {
         theme.reset()
     }
 
+    /// Classes inside classes, for the guide. Run with LUEUR_TEST=folders.
+    static func folders(_ store: Store) async throws {
+        struct Added: Decodable { let id: Int }
+        func add(_ name: String, in parent: Int = 0, isClass: Bool = false, _ color: String = "") async throws -> Int {
+            let id = try await store.engine.call(
+                "add_deck", ["name": name, "parent": parent, "class": isClass], as: Added.self).id
+            if !color.isEmpty { try await store.engine.call("color_deck", ["id": id, "color": color]) }
+            return id
+        }
+        let basic = try await store.engine.call("notetypes", as: [CardType].self).first { $0.name == "Basic" }
+        func fill(_ deck: Int, _ cards: [(String, String)]) async throws {
+            for (front, back) in cards {
+                try await store.engine.call(
+                    "save_note", ["notetype": basic?.id ?? 0, "deck": deck, "fields": [front, back], "tags": ""])
+            }
+        }
+        let mcat = try await add("MCAT", isClass: true, "green")
+        let first = try await add("Practice exam 1", in: mcat, isClass: true, "blue")
+        let second = try await add("Practice exam 2", in: mcat, isClass: true, "orange")
+        let biochem = try await add("Biochem", in: first)
+        try await fill(biochem, [
+            ("Which amino acid forms disulfide bonds?", "Cysteine"),
+            ("What does a kinase add to a protein?", "A phosphate group"),
+            ("Where does the citric acid cycle happen?", "In the mitochondrial matrix"),
+        ])
+        try await fill(try await add("CARS", in: first), [("What does the author imply in passage 2?", "That the evidence is incomplete"), ("Main idea of passage 5?", "Cities shape how people meet")])
+        try await fill(try await add("Biochem", in: second), [("What does Km measure?", "The substrate concentration at half the maximum velocity"), ("Is ATP hydrolysis exergonic?", "Yes")])
+        try await fill(try await add("CARS", in: second), [("What is the tone of passage 1?", "Skeptical")])
+        try await fill(try await add("Bio", in: mcat), [("What does helicase do?", "Unwinds the DNA double helix"), ("Which blood cells carry oxygen?", "Red blood cells")])
+        try await fill(try await add("Psych", in: mcat, "purple"), [("Who described classical conditioning?", "Pavlov")])
+        await store.refresh()
+        Theme.shared.mode = .light
+        let sharpest = NSScreen.screens.max { $0.backingScaleFactor < $1.backingScaleFactor }
+        if let window = NSApp.windows.first(where: \.isVisible), let screen = sharpest?.visibleFrame {
+            window.setFrameOrigin(NSPoint(x: screen.minX + 40, y: screen.maxY - window.frame.height - 40))
+        }
+        try await show(store, biochem)
+        drawAsActive()
+        try await picture("mac-folders")
+        Theme.shared.reset()
+    }
+
+    /// Windows behind others are drawn in gray. This draws them as if in front,
+    /// without taking the screen from whoever is using the Mac.
+    private static func drawAsActive() {
+        let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
+        for name in ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "hasKeyAppearance", "hasMainAppearance", "_hasKeyAppearance", "_hasMainAppearance"] {
+            if let method = class_getInstanceMethod(NSWindow.self, NSSelectorFromString(name)) {
+                method_setImplementation(method, imp_implementationWithBlock(yes))
+            }
+        }
+        for window in NSApp.windows where window.isVisible {
+            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification] {
+                NotificationCenter.default.post(name: name, object: window)
+            }
+            window.contentView?.superview?.needsDisplay = true
+        }
+    }
+
     private static func show(_ store: Store, _ deck: Int, studying: Bool = false) async throws {
         store.testStudying = false
         store.testSelection = nil

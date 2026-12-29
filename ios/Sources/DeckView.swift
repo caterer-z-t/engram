@@ -37,7 +37,14 @@ struct DeckView: View {
     private var header: some View {
         HStack {
             DeckIcon(deck: deck)
-            Text(due).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                // Decks deep in classes often share a name, so say which this is.
+                if deck.level > 2, let parent = store.deck(deck.parent) {
+                    Text(parent.place).font(.caption)
+                }
+                Text(due)
+            }
+            .foregroundStyle(.secondary)
             Spacer()
             Button { studying = true } label: { Text("Study").padding(.horizontal, 12) }
                 .mainButton()

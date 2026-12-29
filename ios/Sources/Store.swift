@@ -52,6 +52,8 @@ final class Store: ObservableObject {
         case add(Deck?)
         /// A new class, with a deck to put in it if given.
         case addClass(Deck?)
+        /// A new class inside another.
+        case addClassIn(Deck)
         case rename(Deck), limits(Deck), delete(Deck)
     }
 

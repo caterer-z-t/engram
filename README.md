@@ -3,11 +3,11 @@
 A personal version of Anki for Mac, iPhone and iPad, with sets of questions about one passage, as in the MCAT, ACT and SAT.
 
 **[See it and try the demo](https://caterer-z-t.github.io/lueur/)** ·
-[Install](https://caterer-z-t.github.io/lueur/install.html) ·
+[Download](https://caterer-z-t.github.io/lueur/install.html) ·
 [Guide](https://caterer-z-t.github.io/lueur/guide.html)
 
 lueur is a work in progress. With a free Apple ID, the iPhone and iPad apps have to be
-installed again every 7 days (the cards stay). A template editor and
+renewed every 7 days, which the Mac can do by itself (the cards stay). A template editor and
 typed answers are still missing.
 
 | Folder | What it is |
@@ -43,6 +43,19 @@ sync when the app opens, closes, or finishes a deck, whenever they are on the
 same network as the Mac and it is awake. Studying works offline. Traffic to the
 hub is not encrypted, so use it on your home network only.
 
+## Make the downloads
+
+People without Xcode use the [install page](https://caterer-z-t.github.io/lueur/install.html),
+whose buttons take the files from the newest GitHub release. `ios/release.sh` makes
+them in `dist/`: `lueur-mac.zip`, which macOS asks people to allow because Apple hasn't
+checked it, and `lueur-iphone-ipad.ipa`, which AltStore signs with their own Apple
+account. Add the files to a new release under the same names.
+
+The iPhone and iPad download is marked "coming soon" on the website. As of December
+2026, AltServer 1.8.7 [rejects correct Apple passwords](https://github.com/altstoreio/AltStore/issues/1922),
+so installing the `.ipa` with it hasn't been tested. Until it has, leave that file out
+of releases.
+
 ## Put the app on an iPhone or iPad
 
 1. If you aren't the owner of this repository, put an app ID of your own in
@@ -52,8 +65,10 @@ hub is not encrypted, so use it on your home network only.
 3. Plug in the device, pick it at the top of the window and press Run. The
    device asks for Developer Mode and to trust the developer the first time.
 
-With a free Apple ID the app stops opening after 7 days. Press Run again to
-renew it; the cards stay on the device.
+With a free Apple ID the app stops opening after 7 days. After that first time,
+`ios/phone.sh install` followed by `ios/phone.sh on` makes the Mac renew it over
+Wi-Fi before then; the cards stay on the device. `ios/phone.sh status` shows how
+long is left, and `ios/phone.sh off` stops it.
 
 ## Look through and change cards
 
@@ -72,7 +87,8 @@ until it lifts, then move right away, before its menu opens.
 studies the cards of all its decks, and its arrow hides them from the list.
 
 **Color** is in the same menu. A class's color also applies to its decks, unless a
-deck has its own. Classes and colors sync. Underneath, a class is an Anki parent
+deck has its own. Classes can hold other classes: choose **New Class in This Class**
+in a class's menu, or drag one class onto another. Classes and colors sync. Underneath, a class is an Anki parent
 deck, so decks named like `MCAT::Biology` show up as a class by themselves.
 
 ## Add passages
@@ -124,5 +140,6 @@ it when they change. `ios/Mac/SitePictures.swift` takes the Mac pictures.
 
 ## License
 
-Anki is licensed under the GNU AGPL v3 or later, and so is the code built on it here.
+Copyright (c) 2026 Zachary Caterer. lueur is free software under the GNU AGPL, version 3
+or later: see `LICENSE`. Anki, which it is built on, uses the same license.
 MathJax 3.2.2, in `docs/mathjax/`, is under the Apache License 2.0.

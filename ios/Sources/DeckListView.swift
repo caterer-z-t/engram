@@ -11,7 +11,7 @@ struct DeckListView: View {
 
     var body: some View {
         NavigationSplitView {
-            DeckList(selected: $selected)
+            list
             .themedBackground()
             .navigationTitle("Decks")
             .refreshable { await store.syncNow() }
@@ -26,13 +26,6 @@ struct DeckListView: View {
                     Button("Find cards", systemImage: "magnifyingglass") { store.sheet = .browse }
                     Button { store.sheet = .sync } label: { SyncIcon(state: store.sync) }
                 }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    footer("Statistics", "chart.bar", .stats(nil))
-                    footer("Appearance", "paintpalette", .appearance)
-                }
-                .padding(.vertical, 4)
             }
             .safeAreaInset(edge: .bottom) {
                 if case .failed(let message) = store.sync {
@@ -112,6 +105,28 @@ struct DeckListView: View {
 }
 
 extension DeckListView {
+    /// The decks, with two buttons below that a long list doesn't run into.
+    @ViewBuilder
+    private var list: some View {
+        #if os(macOS)
+        VStack(spacing: 0) {
+            DeckList(selected: $selected)
+            footers
+        }
+        #else
+        DeckList(selected: $selected)
+            .safeAreaInset(edge: .bottom, spacing: 0) { footers.background(.bar) }
+        #endif
+    }
+
+    private var footers: some View {
+        VStack(spacing: 0) {
+            footer("Statistics", "chart.bar", .stats(nil))
+            footer("Appearance", "paintpalette", .appearance)
+        }
+        .padding(.vertical, 4)
+    }
+
     private func footer(_ name: String, _ icon: String, _ sheet: Store.Sheet) -> some View {
         Button { store.sheet = sheet } label: {
             Label(name, systemImage: icon)
@@ -150,7 +165,7 @@ private struct DeckAlerts: ViewModifier {
                 switch store.deckAction {
                 case .rename(let deck): name = deck.name
                 case .limits(let deck): loadLimits(deck)
-                case .add, .addClass: name = ""
+                case .add, .addClass, .addClassIn: name = ""
                 case .delete, nil: break
                 }
             }
@@ -160,7 +175,7 @@ private struct DeckAlerts: ViewModifier {
                 // Only what to do is captured: the name is typed after this is built.
                 Button("Save") { [action = store.deckAction] in save(action, name) }
             } message: {
-                if kind == .addClass { Text("A class holds decks, like a folder.") }
+                if kind == .addClass { Text("A class holds decks and other classes, like a folder.") }
             }
             .alert("Daily limits", isPresented: Binding { limitsFor != nil } set: { if !$0 { limitsFor = nil } }, presenting: limitsFor) { deck in
                 TextField("New cards", value: $newLimit, format: .number)
@@ -175,15 +190,15 @@ private struct DeckAlerts: ViewModifier {
                 isPresented: showing(.delete), titleVisibility: .visible, presenting: deleting
             ) { deck in
                 if deck.isClass {
-                    Button("Delete the class, keep its decks") { act("remove_class", ["id": deck.id]) }
-                    Button("Delete the class and its decks", role: .destructive) { act("delete_deck", ["id": deck.id]) }
+                    Button("Delete the class, keep what's in it") { act("remove_class", ["id": deck.id]) }
+                    Button("Delete the class and everything in it", role: .destructive) { act("delete_deck", ["id": deck.id]) }
                 } else {
                     Button("Delete \(deck.name)", role: .destructive) { act("delete_deck", ["id": deck.id]) }
                 }
             } message: { deck in
                 let cards = "\(deck.total) \(deck.total == 1 ? "card" : "cards")"
                 if deck.isClass {
-                    Text("Deleting \(deck.name) with its decks also deletes the \(cards) in them.")
+                    Text("Deleting everything in \(deck.name) includes its decks, any classes inside it and \(cards).")
                 } else {
                     Text("Its \(cards) will be deleted too.")
                 }
@@ -194,6 +209,7 @@ private struct DeckAlerts: ViewModifier {
         switch store.deckAction {
         case .rename(let deck): deck.isClass ? "Rename class" : "Rename deck"
         case .addClass: "New class"
+        case .addClassIn(let parent): "New class in \(parent.name)"
         case .add(let parent?): "New deck in \(parent.name)"
         default: "New deck"
         }
@@ -205,6 +221,9 @@ private struct DeckAlerts: ViewModifier {
         case .add(let parent):
             if let parent { store.closed.remove(parent.id) }
             act("add_deck", ["name": name, "parent": parent?.id ?? 0])
+        case .addClassIn(let parent):
+            store.closed.remove(parent.id)
+            act("add_deck", ["name": name, "parent": parent.id, "class": true])
         case .addClass(let deck):
             Task {
                 await store.attempt {
@@ -223,7 +242,7 @@ private struct DeckAlerts: ViewModifier {
     private var kind: Kind? {
         switch store.deckAction {
         case .add: .add
-        case .addClass: .addClass
+        case .addClass, .addClassIn: .addClass
         case .rename: .rename
         case .limits: .limits
         case .delete: .delete

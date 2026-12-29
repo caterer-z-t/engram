@@ -1,4 +1,4 @@
-//! Classes, which are decks that hold other decks, and deck colors.
+//! Classes, which are decks that hold other decks and classes, and deck colors.
 //!
 //! Both are kept as extra entries on the deck itself. Anki stores and syncs
 //! entries it doesn't know, so they reach every device with the deck.
