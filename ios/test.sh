@@ -11,9 +11,11 @@ agent="io.github.caterer-z-t.engram.hub-test"
 clean() {
   launchctl bootout "gui/$(id -u)/$agent" 2>/dev/null || true
   rm -rf "$support/Engram-test" "$support/Engram Hub-test" "$HOME/Library/LaunchAgents/$agent.plist"
-  rm -rf "$support/Engram-listtest"
+  rm -rf "$support/Engram-listtest" "$support/Engram-mathtest" "$support/Engram-occtest"
   defaults delete lueur-test > /dev/null 2>&1 || true
   defaults delete lueur-listtest > /dev/null 2>&1 || true
+  defaults delete lueur-mathtest > /dev/null 2>&1 || true
+  defaults delete lueur-occtest > /dev/null 2>&1 || true
 }
 trap clean EXIT
 clean
@@ -49,7 +51,10 @@ run() {
     -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 2>&1 | grep -v 'IDELaunch\|IDETestOp\|^$' || return "${PIPESTATUS[0]}"
 }
 # In this order: each step checks what the one before it synced.
-LUEUR_PROFILE=listtest LUEUR_TEST=classes build/mac/Build/Products/Debug/lueur.app/Contents/MacOS/lueur 2>/dev/null
+alone() { LUEUR_PROFILE="$1" LUEUR_TEST="$2" build/mac/Build/Products/Debug/lueur.app/Contents/MacOS/lueur 2>/dev/null; }
+alone listtest classes & a=$!; alone mathtest math & b=$!; both $a $b
+alone occtest occlusion
+./stats-sample.sh
 mac begin
 run "$phone" phone testFirstDevice
 run "$ipad" ipad testSecondDevice
@@ -58,8 +63,13 @@ run "$phone" phone2 testSeesMacChanges & a=$!; run "$ipad" ipad2 testSeesMacChan
 run "$phone" phone4 testDeckCards & a=$!; run "$ipad" ipad4 testDeckCards & b=$!; both $a $b
 run "$phone" phone3 testWritePassage & a=$!; run "$ipad" ipad3 testWriteChoice & b=$!; both $a $b
 run "$phone" phone5 testAppearance & a=$!; run "$ipad" ipad5 testAppearance & b=$!; both $a $b
+run "$phone" phone9 testStatistics & a=$!; run "$ipad" ipad9 testStatistics & b=$!; both $a $b
 run "$phone" phone6 testMakeClass
 run "$ipad" ipad6 testUseClass
 run "$phone" phone7 testMoveCards
+run "$phone" phone8 testMathAndPhoto
+run "$ipad" ipad8 testSeesPhoto
+run "$phone" phone10 testOcclusion & a=$!; run "$ipad" ipad10 testOcclusion & b=$!; both $a $b
+run "$phone" phone11 testSeesOcclusion & a=$!; run "$ipad" ipad11 testSeesOcclusion & b=$!; both $a $b
 mac end
 echo "Mac, iPhone and iPad all sync with one another."

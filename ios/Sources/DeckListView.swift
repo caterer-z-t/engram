@@ -28,15 +28,11 @@ struct DeckListView: View {
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button { store.sheet = .appearance } label: {
-                    Label("Appearance", systemImage: "paintpalette")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
+                VStack(spacing: 0) {
+                    footer("Statistics", "chart.bar", .stats(nil))
+                    footer("Appearance", "paintpalette", .appearance)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .padding(.vertical, 4)
             }
             .safeAreaInset(edge: .bottom) {
                 if case .failed(let message) = store.sync {
@@ -88,6 +84,7 @@ struct DeckListView: View {
             case .sync: SyncView()
             case .appearance: AppearanceView()
             case .color(let deck): DeckColorView(deck: deck)
+            case .stats(let deck): StatsView(deck: deck?.id ?? 0)
             }
         }
         .fileImporter(
@@ -115,6 +112,18 @@ struct DeckListView: View {
 }
 
 extension DeckListView {
+    private func footer(_ name: String, _ icon: String, _ sheet: Store.Sheet) -> some View {
+        Button { store.sheet = sheet } label: {
+            Label(name, systemImage: icon)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+    }
+
     private var isEmpty: Bool { store.decks.allSatisfy { $0.total == 0 } }
 
     #if os(macOS)

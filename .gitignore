@@ -3,4 +3,4 @@
 /ios/build/
 /ios/*.xcodeproj/
 /ios/Local.xcconfig
-anki/*
+/anki/

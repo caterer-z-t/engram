@@ -36,6 +36,7 @@ struct LueurApp: App {
                 CopyFromAnki(store: store)
             }
             CommandGroup(after: .textEditing) {
+                Button("Statistics…") { store.sheet = .stats(nil) }.keyboardShortcut("i")
                 Button("Find Cards…") { store.sheet = .browse }.keyboardShortcut("f")
             }
             CommandGroup(after: .appSettings) {

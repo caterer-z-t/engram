@@ -76,8 +76,11 @@ struct CardType: Decodable, Identifiable {
     let name: String
     let fields: [String]
     let cloze: Bool
-    /// "passage" or "choice" for the types with question boxes, otherwise empty.
+    /// "passage" or "choice" for the types with question boxes, "occlusion" for
+    /// images with hidden parts, otherwise empty.
     let quiz: String
+    /// For "occlusion", which fields hold the hidden parts and the image.
+    let places: [Int]?
 }
 
 struct Note: Decodable {

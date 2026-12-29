@@ -4,6 +4,7 @@ mod classes;
 mod ffi;
 mod library;
 pub mod passage;
+mod stats;
 
 use std::path::Path;
 
@@ -99,6 +100,7 @@ impl Engine {
                 let _ = self.anki::<col::OpChangesAfterUndo>("Collection.undo", generic::Empty {})?;
                 Ok(Value::Null)
             }
+            "stats" => stats::stats(self, args),
             "add_card_types" => passage::ensure_notetypes(self),
             "add_passage" => passage::add(self, int(args, "deck")?, &args["fields"]),
             "login" => {

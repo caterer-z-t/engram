@@ -1,17 +1,31 @@
 # lueur
 
-A personal version of Anki for Mac, iPhone and iPad, with MCAT passage sets.
+A personal version of Anki for Mac, iPhone and iPad, with sets of questions about one passage, as in the MCAT, ACT and SAT.
+
+**[See it and try the demo](https://caterer-z-t.github.io/lueur/)** ·
+[Install](https://caterer-z-t.github.io/lueur/install.html) ·
+[Guide](https://caterer-z-t.github.io/lueur/guide.html)
+
+lueur is a work in progress. With a free Apple ID, the iPhone and iPad apps have to be
+installed again every 7 days (the cards stay). A template editor and
+typed answers are still missing.
 
 | Folder | What it is |
 | --- | --- |
-| `anki/` | Anki's source, unmodified, so updates can be pulled |
+| `anki/` | Anki's source, unmodified. Not kept here: `core/get-anki.sh` downloads it |
 | `core/` | Anki's engine wrapped so Swift can call it, plus the sync hub |
 | `ios/` | The Mac, iPhone and iPad apps, which share most of their code |
-| `passages/` | The MCAT passage and multiple choice cards, and a sample passage |
+| `passages/` | The passage and multiple choice cards, and a sample passage |
+| `docs/` | The website, plain HTML that GitHub Pages serves as it is |
 
 ## Put the app on the Mac
 
-Run `ios/install-mac.sh`. It builds lueur and puts it in Applications. Run it
+You need a Mac with Apple silicon, Xcode and [Homebrew](https://brew.sh). Once:
+
+    brew install rustup protobuf xcodegen
+    core/get-anki.sh
+
+Then run `ios/install-mac.sh`. It builds lueur and puts it in Applications. Run it
 again after changing the code; your cards are stored separately and are kept.
 
 The first time, choose File > Copy Cards from Anki to bring in existing cards.
@@ -31,7 +45,9 @@ hub is not encrypted, so use it on your home network only.
 
 ## Put the app on an iPhone or iPad
 
-1. Run `cd ios && xcodegen generate`, then open `ios/lueur.xcodeproj`.
+1. If you aren't the owner of this repository, put an app ID of your own in
+   `ios/Local.xcconfig`: `PRODUCT_BUNDLE_IDENTIFIER = com.yourname.lueur`.
+   Then run `cd ios && xcodegen generate` and open `ios/lueur.xcodeproj`.
 2. Select the lueur target > Signing & Capabilities and choose your team.
 3. Plug in the device, pick it at the top of the window and press Run. The
    device asks for Developer Mode and to trust the developer the first time.
@@ -43,8 +59,9 @@ renew it; the cards stay on the device.
 
 Choosing a deck lists its cards. Pick one to edit it, use its ... menu to delete
 it or **Move to deck**, or press **Study** to be quizzed. **Select several** in that
-menu moves cards together. **Appearance**, at the bottom of the deck
-list, sets light or dark, colors and card size for that device.
+menu moves cards together. **Statistics**, at the bottom of
+the deck list, shows your reviews, streak and what is due, for everything or one deck.
+**Appearance**, below it, sets light or dark, colors and card size for that device.
 
 ## Sort decks into classes and color them
 
@@ -58,14 +75,15 @@ studies the cards of all its decks, and its arrow hides them from the list.
 deck has its own. Classes and colors sync. Underneath, a class is an Anki parent
 deck, so decks named like `MCAT::Biology` show up as a class by themselves.
 
-## Add MCAT passages
+## Add passages
 
-Choose New Card and the **MCAT Passage** type on any device. Each question has
+Choose New Card and the **Passage** type on any device. It suits
+any exam that asks several questions about one text, such as the MCAT, ACT or SAT. Each question has
 boxes for its choices, a letter to press for the right answer, and an
 explanation. Pasting a question together with its A) to D) choices fills in the
 boxes. The passage and its questions are one card, so they always come up together.
 
-`passages/MCAT-Passages.apkg` has a sample to import. The question fields are
+`passages/Passages.apkg` has a sample to import. The question fields are
 stored as plain lines, so passages also work in desktop Anki:
 
     Which type of inhibition does compound X show?
@@ -79,12 +97,32 @@ stored as plain lines, so passages also work in desktop Anki:
 The **Multiple Choice** type is one question on its own, with the same boxes as a
 passage question. Fill in two to five choices, so it also does for true or false.
 
+## Add math and images
+
+Every card can hold LaTeX. **Math** in the editor adds the brackets, `\( \)`, and a
+row of buttons for common pieces; `$x^2$` works too and is saved as `\(x^2\)`. A
+preview draws it while you type. `\ce{H2SO4}` writes chemistry. It is Anki's
+notation, so these cards also work in Anki.
+
+**Image** adds a photo or file. Pasting works too, and so does dragging on the Mac.
+Images over 1600 pixels are made smaller before they are stored.
+
+MathJax draws the math, on the device. The apps and the website share the copy in
+`docs/mathjax/`; `math.js` there is this project's.
+
 ## Tests
 
 - `cd core && cargo test --release`: the engine, syncing and copying from Anki
 - `ios/test.sh`: the Mac app, a simulated iPhone and a simulated iPad syncing with
   each other, on a separate test profile
 
+## The website
+
+`docs/` has no build step. To look at it, run `python3 -m http.server -d docs` and
+open the address it prints. The demo in `docs/demo.js` imitates the apps, so change
+it when they change. `ios/Mac/SitePictures.swift` takes the Mac pictures.
+
 ## License
 
 Anki is licensed under the GNU AGPL v3 or later, and so is the code built on it here.
+MathJax 3.2.2, in `docs/mathjax/`, is under the Apache License 2.0.

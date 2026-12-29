@@ -1,3 +1,4 @@
 [toolchain]
 # Keep in step with ../anki/rust-toolchain.toml
 channel = "1.99.0"
+targets = ["aarch64-apple-ios", "aarch64-apple-ios-sim"]

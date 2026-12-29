@@ -66,6 +66,10 @@ struct CardView: PlatformViewRepresentable {
       body { margin: 16px; overflow-wrap: break-word; --canvas: #fff; }
       body.nightMode { --canvas: #000; }
       img { max-width: 100%; height: auto; }
+      img:not([width], [height], [style]) { max-height: 75vh; }
+      mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+      mjx-container svg { max-width: none; }
+      #qa.drawing { visibility: hidden; }
       .lueur-play { font: inherit; padding: 4px 14px; }
     </style><style id="css"></style>
     <style>
@@ -73,7 +77,7 @@ struct CardView: PlatformViewRepresentable {
       body.card.nightMode { color: #eee; }
       /* Enough classes to win over the note type's own color. */
       body.accented .mcat.mcat { --accent: var(--chosen); }
-    </style></head><body><div id="qa"></div><script>
+    </style></head><body><div id="qa"></div><script>\(mathScript)</script><script>\(occlusionScript)</script><script>
       function lueurShow(c) {
         document.getElementById("css").textContent = c.css;
         document.documentElement.classList.toggle("night-mode", c.dark);
@@ -83,7 +87,8 @@ struct CardView: PlatformViewRepresentable {
         document.body.style.setProperty("--canvas", c.look.canvas);
         if (!c.changed) return;
         var qa = document.getElementById("qa");
-        qa.innerHTML = c.html
+        if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([qa]);
+        qa.innerHTML = lueurMath.modern(c.html)
           .replace(/\\[\\[type:[^\\]]+\\]\\]/g, "")
           .replace(/\\[anki:play:([qa]):(\\d+)\\]/g,
             '<button class="lueur-play" onclick="webkit.messageHandlers.play.postMessage([\\'$1\\', $2])">Play</button>');
@@ -94,9 +99,20 @@ struct CardView: PlatformViewRepresentable {
           s.textContent = old.textContent;
           old.replaceWith(s);
         });
-        window.scrollTo(0, 0);
-        var answer = document.getElementById("answer");
-        if (answer) answer.scrollIntoView();
+        function settle() {
+          qa.classList.remove("drawing");
+          window.scrollTo(0, 0);
+          var answer = document.getElementById("answer");
+          if (answer) answer.scrollIntoView();
+        }
+        settle();
+        if (!lueurMath.found(qa.textContent)) return;
+        // Don't show the LaTeX itself first, but never hide a card for long.
+        var turn = window.lueurTurn = (window.lueurTurn || 0) + 1;
+        function done() { if (turn === window.lueurTurn && qa.classList.contains("drawing")) settle(); }
+        qa.classList.add("drawing");
+        setTimeout(done, 1500);
+        lueurMath.draw(qa).then(done, done);
       }
     </script></body></html>
     """

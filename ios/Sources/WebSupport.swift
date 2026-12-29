@@ -18,7 +18,9 @@ final class MediaHandler: NSObject, WKURLSchemeHandler {
     func webView(_: WKWebView, start task: WKURLSchemeTask) {
         // Media is a flat folder, so only the file name is used.
         guard let url = task.request.url else { return }
-        let file = folder.appending(path: url.lastPathComponent)
+        // The app's own scripts are in a folder that media can't have.
+        let own = url.pathComponents.dropLast().last == "_lueur"
+        let file = (own ? Bundle.main.resourceURL ?? folder : folder).appending(path: url.lastPathComponent)
         guard url.lastPathComponent != "/", let data = try? Data(contentsOf: file) else {
             task.didFailWithError(URLError(.fileDoesNotExist))
             return
@@ -33,6 +35,17 @@ final class MediaHandler: NSObject, WKURLSchemeHandler {
 
     func webView(_: WKWebView, stop _: WKURLSchemeTask) {}
 }
+
+/// A text file that comes with the app.
+func bundled(_ name: String, _ type: String) -> String {
+    Bundle.main.url(forResource: name, withExtension: type).flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+}
+
+/// The script that draws LaTeX, told where to find MathJax.
+let mathScript = bundled("math", "js") + "\nlueurMath.source = \"lueur://media/_lueur/tex-svg-full.js\";"
+
+/// The script that covers parts of an image, on cards and in the editor.
+let occlusionScript = bundled("occlusion", "js")
 
 /// Shows a web view that something else owns.
 struct WebHost: PlatformViewRepresentable {

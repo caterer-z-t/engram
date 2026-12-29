@@ -7,6 +7,7 @@ use anki_proto::collection as col;
 use anki_proto::deck_config as dconf;
 use anki_proto::decks;
 use anki_proto::generic;
+use anki_proto::image_occlusion as io;
 use anki_proto::import_export as ie;
 use anki_proto::media;
 use anki_proto::notes;
@@ -60,17 +61,52 @@ fn notetypes(e: &Engine) -> Result<Value> {
     for entry in names.entries {
         let nt = get_notetype(e, entry.id)?;
         let config = nt.config.clone().unwrap_or_default();
-        // Drawing boxes on an image needs an editor of its own.
-        if config.original_stock_kind == OriginalStockKind::ImageOcclusion as i32 {
-            continue;
-        }
+        // Drawing boxes on an image has an editor of its own.
+        let places = occlusion_places(e, &nt)?;
         out.push(json!({
             "id": nt.id, "name": nt.name, "fields": field_names(&nt),
-            "cloze": config.kind == Kind::Cloze as i32,
-            "quiz": passage::kind(&nt.name),
+            "cloze": config.kind == Kind::Cloze as i32 && places.is_none(),
+            "quiz": if places.is_some() { "occlusion" } else { passage::kind(&nt) },
+            "places": places,
         }));
     }
     Ok(Value::Array(out))
+}
+
+/// Which fields of an image occlusion type hold the boxes and the image, or
+/// None for any other type.
+fn occlusion_places(e: &Engine, nt: &notetypes::Notetype) -> Result<Option<[usize; 2]>> {
+    let kind = nt.config.as_ref().map(|c| c.original_stock_kind);
+    if kind != Some(OriginalStockKind::ImageOcclusion as i32) {
+        return Ok(None);
+    }
+    let out: io::GetImageOcclusionFieldsResponse = e.anki(
+        "ImageOcclusion.get_image_occlusion_fields",
+        io::GetImageOcclusionFieldsRequest { notetype_id: nt.id },
+    )?;
+    let f = out.fields.unwrap_or_default();
+    Ok(Some([f.occlusions as usize, f.image as usize]))
+}
+
+/// Remove the cards of boxes that were taken off an image. Anki would keep them
+/// and ask about nothing.
+fn drop_unused_cards(e: &Engine, note: notes::Note) -> Result<()> {
+    let nid = note.id;
+    let used: notes::ClozeNumbersInNoteResponse = e.anki("Notes.cloze_numbers_in_note", note)?;
+    let mut unused = vec![];
+    for cid in card_ids(e, format!("nid:{nid}"))? {
+        let card: cards::Card = e.anki("Cards.get_card", cards::CardId { cid })?;
+        if !used.numbers.contains(&(card.template_idx + 1)) {
+            unused.push(cid);
+        }
+    }
+    if !unused.is_empty() && !used.numbers.is_empty() {
+        let _ = e.anki::<col::OpChangesWithCount>(
+            "Cards.remove_cards",
+            cards::RemoveCardsRequest { card_ids: unused },
+        )?;
+    }
+    Ok(())
 }
 
 fn note(e: &Engine, args: &Value) -> Result<Value> {
@@ -116,8 +152,11 @@ fn save_note(e: &Engine, args: &Value) -> Result<Value> {
     if editing.is_some() {
         let _ = e.anki::<col::OpChanges>(
             "Notes.update_notes",
-            notes::UpdateNotesRequest { notes: vec![note], skip_undo_entry: false },
+            notes::UpdateNotesRequest { notes: vec![note.clone()], skip_undo_entry: false },
         )?;
+        if occlusion_places(e, &get_notetype(e, note.notetype_id)?)?.is_some() {
+            drop_unused_cards(e, note)?;
+        }
         return Ok(json!({ "id": editing, "duplicate": duplicate }));
     }
     let out: notes::AddNoteResponse = e.anki(
@@ -172,22 +211,24 @@ fn search(e: &Engine, args: &Value) -> Result<Value> {
     let mut ids = found.ids;
     ids.sort_unstable_by(|a, b| b.cmp(a));
     let total = ids.len();
-    let mut names = std::collections::HashMap::new();
+    let mut types = std::collections::HashMap::new();
     let mut out = vec![];
     for nid in ids.into_iter().take(LIMIT) {
         let note: notes::Note = e.anki("Notes.get_note", notes::NoteId { nid })?;
-        let kind = match names.get(&note.notetype_id) {
-            Some(name) => String::clone(name),
-            None => {
-                let name = get_notetype(e, note.notetype_id)?.name;
-                names.insert(note.notetype_id, name.clone());
-                name
-            }
-        };
+        if !types.contains_key(&note.notetype_id) {
+            let nt = get_notetype(e, note.notetype_id)?;
+            types.insert(note.notetype_id, (nt.name.clone(), passage::kind(&nt), occlusion_places(e, &nt)?));
+        }
+        let (kind, quiz, places) = &types[&note.notetype_id];
         // A question's choices are on the lines after it.
-        let question = passage::kind(&kind) == passage::CHOICE.kind;
+        let question = *quiz == passage::CHOICE.kind;
         let first = |f: &str| if question { f.split("<br>").next().unwrap_or(f).to_string() } else { f.to_string() };
-        let title = note.fields.iter().map(|f| plain(&first(f))).find(|t| !t.is_empty());
+        let hidden = |i: usize| places.is_some_and(|p| p.contains(&i));
+        let title = (note.fields.iter().enumerate())
+            .filter(|(i, _)| !hidden(*i))
+            .map(|(_, f)| plain(&first(f)))
+            .find(|t| !t.is_empty())
+            .or_else(|| places.map(|_| "Image with hidden parts".to_string()));
         let deck = match card_ids(e, format!("nid:{nid}"))?.first() {
             Some(&cid) => {
                 let card: cards::Card = e.anki("Cards.get_card", cards::CardId { cid })?;
@@ -216,6 +257,8 @@ pub(crate) fn family(decks: &Value, did: i64) -> String {
 /// A field's text on one line, for lists.
 fn plain(html: &str) -> String {
     let html = anki::text::html_to_text_line(html, true);
+    // A list shows LaTeX as it was typed, but its brackets would only be in the way.
+    let html = ["\\(", "\\)", "\\[", "\\]"].iter().fold(html.into_owned(), |s, mark| s.replace(mark, ""));
     html.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect()
 }
 

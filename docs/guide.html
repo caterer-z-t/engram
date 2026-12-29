@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using lueur</title>
+<meta name="description" content="How to add cards, study passages, organize decks, change the look and sync in lueur.">
+<meta property="og:title" content="Using lueur">
+<meta property="og:description" content="How to add cards, study passages, organize decks, change the look and sync in lueur.">
+<meta property="og:image" content="https://caterer-z-t.github.io/lueur/img/share.jpg">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/touch.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><nav aria-label="Site"><a class="home" href="./"><img src="img/icon.webp" alt="">lueur</a><a href="install.html">Install</a><a href="guide.html" aria-current=page>Guide</a><a href="https://github.com/caterer-z-t/lueur">GitHub</a></nav></header>
+<div class="wrap doc">
+<aside class="contents" aria-label="On this page"><a href="#bring">Bring in cards</a><a href="#study">Study</a><a href="#passages">Passages</a><a href="#choice">Multiple choice</a><a href="#math">Math and images</a><a href="#occlusion">Image occlusion</a><a href="#cards">Look through and change cards</a><a href="#classes">Classes and colors</a><a href="#stats">Statistics</a><a href="#looks">Appearance</a><a href="#sync">How syncing works</a></aside>
+<main>
+<h1>Using lueur</h1>
+<p class="lede">The Mac, iPhone and iPad apps work almost the same way. Where they differ, this guide says so. You can also <a href="./#try">try the simulation</a>.</p>
+<section id="bring"><h2>Bring in cards</h2>
+<h3>From Anki on the same Mac</h3><p>Quit Anki, then choose <b>File &gt; Copy Cards from Anki…</b> in lueur. Your cards, decks and review history are copied, and Anki's own copy isn't changed.</p>
+<h3>From a file</h3><p>Choose <b>+ &gt; Import file</b> and pick an <code>.apkg</code> file, the kind shared decks come in.</p>
+</section>
+<section id="study"><h2>Study</h2>
+<p>Open a deck and press <b>Study</b>. Think of the answer, press <b>Show answer</b>, then say how it went. The time above each button is when you'd see the card again.</p>
+<ul><li><b>Again</b>: you didn't know it</li><li><b>Hard</b>: you got there, with effort</li><li><b>Good</b>: you knew it</li><li><b>Easy</b>: it was no work at all</li></ul>
+<p>The numbers at the top count new cards in blue, cards you're learning in red and reviews in green. On the Mac, <kbd>Space</kbd> shows the answer and <kbd>1</kbd> to <kbd>4</kbd> grade it. The curved arrow undoes your last answer.</p>
+<p>To change how many cards you get each day, open the deck's <b>⋯</b> menu and choose <b>Daily limits…</b></p>
+</section>
+<section id="passages"><h2>Passages</h2>
+<p>Many exams ask several questions about one text, including the MCAT, ACT and SAT. In lueur, you can study them the same way.</p>
+<figure><img src="img/mac-passage.webp" width="1400" height="1008" alt="A passage about enzyme inhibition above question 1 of 5, with four choices"><figcaption>A passage set on the Mac. On a wide window, the questions sit beside the passage.</figcaption></figure>
+<p>A passage and its questions are one card. Pick an answer to each, or press <b>×</b> to rule a choice out. <b>Show answer</b> marks all of them, gives your score and suggests a grade.</p>
+<p>To write one, choose <b>+ &gt; New card</b> and the <b>Passage</b> type. If you paste a question together with its A) to D) choices, lueur fills in the boxes for you. For an example, import <a href="https://github.com/caterer-z-t/lueur/raw/main/passages/Passages.apkg">Passages.apkg</a>.</p>
+</section>
+<section id="choice"><h2>Multiple choice</h2>
+<p>Choose <b>+ &gt; New card</b> and the <b>Multiple Choice</b> type. Give it two to five choices, press the letter of the right one, and add an explanation if you like. With two choices, it works for true or false.</p>
+<figure><img src="img/mac-new-card.webp" width="1000" height="1035" alt="The New card window with a type, a deck, tags, and boxes for a passage and its questions"><figcaption>Adding a card. The boxes change with the type you choose.</figcaption></figure>
+</section>
+<section id="math"><h2>Math and images</h2>
+<h3>Math</h3>
+<p>Write math in LaTeX, on any kind of card. Press <b>Math</b> in the editor and type between the brackets, or type it between dollar signs, like <code>$\frac{1}{2}mv^2$</code>. A preview shows how it will look, and a row of buttons adds common pieces.</p>
+<div class="table"><table><thead><tr><th>For</th><th>Type</th></tr></thead><tbody>
+<tr><th>A fraction</th><td><code>\frac{a}{b}</code></td></tr>
+<tr><th>Powers and subscripts</th><td><code>x^{2}</code> and <code>K_{m}</code></td></tr>
+<tr><th>A square root</th><td><code>\sqrt{x}</code></td></tr>
+<tr><th>Greek letters</th><td><code>\Delta G</code>, <code>\pi</code>, <code>\theta</code></td></tr>
+<tr><th>Chemistry</th><td><code>\ce{H2SO4}</code> or <code>\ce{2H2 + O2 -&gt; 2H2O}</code></td></tr>
+</tbody></table></div>
+<p>For math on a line of its own, put it between <code>\[</code> and <code>\]</code>, or double dollar signs. It's the notation Anki uses, so math on cards from Anki shows up too.</p>
+<div class="pair"><figure class="narrow"><img src="img/phone-math.webp" width="600" height="1298" alt="The editor on an iPhone: LaTeX in the Front box, and above it a preview of one half m v squared"></figure>
+<figure class="narrow"><img src="img/phone-photo.webp" width="600" height="1298" alt="The finished card: the formula on top and a photo of flowers as the answer"></figure></div>
+<h3>Images</h3>
+<p>Press <b>Image</b> in the editor to choose one. On an iPhone or iPad you can pick from your photos, take a new one or choose a file. Pasting works everywhere, and on the Mac you can drag an image into a box.</p>
+<p>Images can go in any box, including passages and answer choices. Large ones are made smaller so they sync quickly.</p>
+</section>
+<section id="occlusion"><h2>Image occlusion</h2>
+<p>Hide parts of a picture and be asked what is under each one. It suits labeled diagrams, such as anatomy or a metabolic pathway.</p>
+<ol>
+<li>Add a card and choose the type <b>Image Occlusion</b>.</li>
+<li>Press <b>Choose image</b>. You can also paste one, or drag it in on the Mac.</li>
+<li>Drag across each part you want to hide, as a box or an oval. Every part becomes a card of its own.</li>
+<li>Press <b>Add</b>.</li>
+</ol>
+<figure><img src="img/mac-occlusion.webp" width="1000" height="1035" alt="The New card window with a diagram of a cell. Its four labels are covered by boxes numbered 1 to 4"><figcaption>Four labels covered on a diagram, which makes four cards.</figcaption></figure>
+<p>Tap a part to move it, resize it from its corner or remove it. Its number says which card it is on. Give two parts the same number to be asked about them together.</p>
+<p><b>Cover every part, ask about one</b> hides the other labels too, so they can't give the answer away. <b>Cover only the part being asked</b> leaves them visible.</p>
+<p>When you study, the part being asked is marked with a question mark. These are Anki's own cards, so they work in both apps. If you remove a part from a card you already study, its card and progress go too.</p>
+</section>
+<section id="cards"><h2>Look through and change cards</h2>
+<p>Open a deck to see its cards, and choose one to edit it. A card's <b>⋯</b> menu can move it to another deck, delete it, or start <b>Select several</b> to move many at once. Deleting a card removes it from all your devices.</p>
+<p>The magnifying glass searches every deck. Anki's search terms work too, such as <code>tag:enzymes</code>.</p>
+</section>
+<section id="classes"><h2>Classes and colors</h2>
+<figure class="narrow"><img src="img/phone-list.webp" width="600" height="1298" alt="The deck list on an iPhone, with MCAT and Spanish classes and their colored decks"></figure>
+<p>A class is a folder for decks. Make one with <b>+ &gt; New class</b>, then drag decks onto it. On an iPhone or iPad, hold the deck until it lifts, then move right away. Dragging a deck to the <b>Decks</b> heading's section takes it out again. If you'd rather not drag, use <b>Move to class</b> in the deck's menu.</p>
+<p>Opening a class shows and studies the cards of all its decks. The arrow beside it hides or shows them.</p>
+<p>Choose <b>Color…</b> in the menu of a deck or class. Decks take their class's color unless you give them their own.</p>
+</section>
+<section id="stats"><h2>Statistics</h2>
+<p><b>Statistics</b>, below the deck list, shows how studying is going. On the Mac you can also press <kbd>⌘I</kbd>. To see one deck or class, open its menu and choose <b>Statistics</b>, or pick it at the top of the window.</p>
+<figure><img src="img/mac-stats.webp" width="1200" height="1396" alt="The Statistics window: four numbers for today, a bar for each day's reviews, how far along the cards are, and the share remembered"><figcaption>Statistics on the Mac, with example cards.</figcaption></figure>
+<ul>
+<li><b>Reviews</b> counts your answers for each day, week or month. Point at a bar, or hold it on an iPhone or iPad, to see its numbers.</li>
+<li><b>Your cards</b> sorts them by how far along they are. A mature card waits three weeks or longer between reviews.</li>
+<li><b>Remembered</b> is how often you still knew a card when it came back after a day or more.</li>
+<li><b>Coming up</b> shows how many cards are due on each of the next 30 days.</li>
+<li><b>Answers</b> and <b>Time of day</b> show which buttons you press, and when you study.</li>
+</ul>
+<p>Choose 30 days, a year or all time. <b>As numbers</b> turns the charts into lists. Reviews from all your devices count once they have synced, and so does history copied from Anki.</p>
+</section>
+<section id="looks"><h2>Appearance</h2>
+<p><b>Appearance</b>, below the deck list, sets light or dark, the highlight color, a background and the size of your cards. Each device keeps its own.</p>
+</section>
+<section id="sync"><h2>How syncing works</h2>
+<p>Your Mac keeps a small sync hub running, even when lueur is closed. Devices sync when you open or leave lueur, change something, or finish a deck. The two circling arrows sync right away.</p>
+<p>It works while the device is on the same network as the Mac and the Mac is awake. Anywhere else, keep studying: changes wait and sync when you're back.</p>
+<p>If two devices changed in ways that can't be combined, lueur asks which cards to keep. The other side is replaced, so pick the one with your latest work. <a href="install.html#sync">Set up syncing</a></p>
+</section>
+</main>
+</div>
+<footer class="end"><div class="wrap">lueur is a personal project built on <a href="https://apps.ankiweb.net">Anki</a>'s open source engine. It isn't made or endorsed by the Anki team.</div></footer>
+<script>
+document.querySelectorAll(".cmd").forEach(function (box) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Copy";
+  b.onclick = function () {
+    navigator.clipboard.writeText(box.querySelector("code").textContent).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Select it"; });
+    setTimeout(function () { b.textContent = "Copy"; }, 1500);
+  };
+  box.appendChild(b);
+});
+</script>
+<script src="contents.js"></script>
+</body>
+</html>

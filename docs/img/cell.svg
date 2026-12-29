@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">
+  <rect width="600" height="400" rx="16" fill="#eef4ff"/>
+  <ellipse cx="300" cy="205" rx="172" ry="142" fill="#dcebd8" stroke="#5f9a55" stroke-width="7"/>
+  <circle cx="270" cy="190" r="58" fill="#b9a7e0" stroke="#7a5fbe" stroke-width="5"/><circle cx="284" cy="178" r="19" fill="#7a5fbe"/>
+  <g transform="rotate(-24 385 265)"><ellipse cx="385" cy="265" rx="48" ry="25" fill="#f3b08a" stroke="#c8693a" stroke-width="4"/><path d="M349 265q9-24 18 0t18 0t18 0t18 0" fill="none" stroke="#c8693a" stroke-width="4"/></g>
+  <g fill="none" stroke="#d9a21b" stroke-width="8" stroke-linecap="round"><path d="M352 122q34 8 52 42M344 140q30 8 45 38M338 158q22 6 34 30"/></g>
+  <g fill="#4a78c8"><circle cx="205" cy="272" r="5"/><circle cx="226" cy="290" r="5"/><circle cx="250" cy="280" r="5"/><circle cx="272" cy="302" r="5"/><circle cx="296" cy="286" r="5"/><circle cx="318" cy="304" r="5"/></g>
+  <g fill="none" stroke="#1a2440" stroke-width="2"><path d="M148 92L232 158M478 92L404 138M462 334L404 280M142 334L222 294"/></g>
+  <g fill="#1a2440" text-anchor="middle"><text x="96" y="86">Nucleus</text><text x="514" y="86">Golgi</text><text x="496" y="360">Mitochondrion</text><text x="86" y="358">Ribosomes</text></g>
+</svg>

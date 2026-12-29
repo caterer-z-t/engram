@@ -28,7 +28,7 @@ final class StudyTests: XCTestCase {
         tap(app.buttons["Add"])
         tap(app.buttons["New card"])
         let web = app.webViews.firstMatch
-        pickType("MCAT Passage")
+        pickType("Passage")
         XCTAssert(field("Title").waitForExistence(timeout: 15))
         fill("Title", "Written on the phone")
         fill("Passage", "Glycolysis makes a net two ATP.")
@@ -98,6 +98,164 @@ final class StudyTests: XCTestCase {
         tap(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Easy'")).firstMatch)
         XCUIDevice.shared.press(.home)
         sleep(4) // let the closing sync finish
+    }
+
+    /// Look at the statistics, for each stretch of time and as numbers.
+    func testStatistics() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        tap(app.buttons["Statistics"])
+        let today = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Answered today'")).firstMatch
+        XCTAssert(today.waitForExistence(timeout: 15))
+        XCTAssertFalse(today.label.hasSuffix(" 0"), "reviews done today should count: \(today.label)")
+        sleep(1)
+        capture("stats")
+        // Holding a bar shows its value in place of the legend.
+        let legend = app.staticTexts["Reviewing"].firstMatch
+        legend.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 150, dy: 130)).press(forDuration: 2)
+        tap(app.buttons["Year"])
+        sleep(1)
+        capture("stats-year")
+        let numbers = app.descendants(matching: .any)["As numbers"].firstMatch
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' reviewing' OR label CONTAINS ' learning'")).firstMatch
+        tap(numbers)
+        XCTAssert(row.waitForExistence(timeout: 5))
+        capture("stats-numbers")
+        tap(numbers)
+        tap(app.buttons["All time"])
+        app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+        sleep(1)
+        capture("stats-all")
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        sleep(1)
+        capture("stats-end")
+        tap(app.navigationBars["Statistics"].buttons["Done"])
+    }
+
+    /// Write a card with math and a photo from the library, then study it.
+    func testMathAndPhoto() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        tap(app.buttons["Add"])
+        tap(app.buttons["New deck"])
+        app.typeText("Sketches")
+        tap(app.alerts.buttons["Save"])
+        tap(app.staticTexts["Sketches"].firstMatch)
+        tap(app.buttons["Add to this deck"])
+        pickType("Basic")
+        let web = app.webViews.firstMatch
+        XCTAssert(field("Front").waitForExistence(timeout: 10))
+        tap(field("Front"))
+        tap(web.buttons["Math"])
+        app.typeText("\\frac{1}{2}mv")
+        tap(web.buttons["Power"])
+        app.typeText("2")
+        XCTAssertEqual(field("Front").value as? String, "\\(\\frac{1}{2}mv^{2}\\)")
+        capture("math-editor")
+        tap(field("Back"))
+        tap(web.buttons["Image"])
+        choosePhoto()
+        XCTAssert(web.images.firstMatch.waitForExistence(timeout: 15), "the photo should be in the box")
+        capture("photo-editor")
+        tap(app.navigationBars["New card"].buttons["Add"])
+        XCTAssert(app.staticTexts["Added."].waitForExistence(timeout: 5))
+        tap(app.navigationBars["New card"].buttons["Done"])
+        tap(app.buttons["Study"])
+        tap(app.buttons["Show answer"])
+        XCTAssert(app.webViews.images.firstMatch.waitForExistence(timeout: 10), "the photo should be on the card")
+        sleep(2)
+        XCTAssertFalse(app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS 'frac'")).firstMatch.exists, "math should be drawn")
+        capture("math-answer")
+        XCUIDevice.shared.press(.home)
+        sleep(6) // let the closing sync finish, photo included
+    }
+
+    /// The other device: the card and its photo arrive.
+    func testSeesPhoto() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        tap(app.staticTexts["Sketches"].firstMatch)
+        tap(app.buttons["Study"])
+        tap(app.buttons["Show answer"])
+        let photo = app.webViews.images.firstMatch
+        XCTAssert(photo.waitForExistence(timeout: 10), "the photo should be on the card")
+        // A picture that didn't arrive is drawn as a small square.
+        let there = expectation(for: NSPredicate { _, _ in photo.exists && photo.frame.height > 120 }, evaluatedWith: nil)
+        wait(for: [there], timeout: 20)
+        capture("synced-photo")
+    }
+
+    private func occlusionDeck(_ pad: Bool) -> String { pad ? "iPad parts" : "iPhone parts" }
+
+    /// Hide parts of a photo by drawing on it, then study the cards.
+    func testOcclusion() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let name = occlusionDeck(UIDevice.current.userInterfaceIdiom == .pad)
+        make("New deck", named: name)
+        tap(app.staticTexts[name].firstMatch)
+        tap(app.buttons["Add to this deck"])
+        pickType("Image Occlusion")
+        let web = app.webViews.firstMatch, add = app.navigationBars["New card"].buttons["Add"]
+        tap(web.buttons["Choose image"])
+        choosePhoto()
+        let image = web.images["The picture to cover parts of"].firstMatch
+        XCTAssert(image.waitForExistence(timeout: 15), "the photo should be in the editor")
+        sleep(1)
+        tap(add)
+        XCTAssert(app.alerts.staticTexts["Cover at least one part of the image by dragging across it."].waitForExistence(timeout: 5))
+        tap(app.alerts.buttons["OK"])
+        func draw(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) {
+            image.coordinate(withNormalizedOffset: .init(dx: x1, dy: y1))
+                .press(forDuration: 0.05, thenDragTo: image.coordinate(withNormalizedOffset: .init(dx: x2, dy: y2)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        func part(_ n: Int, _ card: Int) -> XCUIElement { web.buttons["Hidden part \(n), card \(card)"].firstMatch }
+        // Downwards too, which must draw instead of scrolling the page or closing the sheet.
+        draw(0.1, 0.1, 0.4, 0.3)
+        XCTAssert(part(1, 1).waitForExistence(timeout: 5), "dragging should hide a part")
+        tap(web.descendants(matching: .any)["Draw an oval"].firstMatch)
+        draw(0.6, 0.6, 0.9, 0.85)
+        XCTAssert(part(2, 2).waitForExistence(timeout: 5))
+        XCTAssertEqual(part(1, 1).frame.width / image.frame.width, 0.3, accuracy: 0.06, "it should be as wide as the drag")
+        XCTAssertEqual(part(1, 1).frame.height / image.frame.height, 0.2, accuracy: 0.03, "and as tall")
+        capture("occlusion-editor")
+        part(2, 2).coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+        XCTAssert(web.buttons["Remove"].waitForExistence(timeout: 5), "tapping a part should pick it")
+        capture("occlusion-part")
+        tap(add)
+        XCTAssert(app.staticTexts["Added."].waitForExistence(timeout: 5))
+        tap(app.navigationBars["New card"].buttons["Done"])
+        XCTAssert(app.staticTexts["Image with hidden parts"].firstMatch.waitForExistence(timeout: 5))
+        tap(app.buttons["Study"])
+        XCTAssert(app.webViews.images.firstMatch.waitForExistence(timeout: 10))
+        sleep(1)
+        capture("occlusion-question")
+        tap(app.buttons["Show answer"])
+        tap(app.webViews.buttons["Show the other parts"])
+        XCTAssert(app.webViews.buttons["Cover the other parts"].waitForExistence(timeout: 5))
+        tap(app.webViews.buttons["Cover the other parts"])
+        capture("occlusion-answer")
+        tap(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Easy'")).firstMatch)
+        // The other part is a card of its own.
+        XCTAssert(app.buttons["Show answer"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        sleep(6) // let the closing sync finish, photo included
+    }
+
+    /// The part the other device didn't study, with its picture.
+    func testSeesOcclusion() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let name = occlusionDeck(UIDevice.current.userInterfaceIdiom != .pad)
+        XCTAssert(app.staticTexts[name].firstMatch.waitForExistence(timeout: 20), "the other device's deck should arrive")
+        tap(app.staticTexts[name].firstMatch)
+        tap(app.buttons["Study"])
+        let image = app.webViews.images.firstMatch
+        XCTAssert(image.waitForExistence(timeout: 20), "the picture should arrive")
+        XCTAssert(image.frame.height > 120)
+        capture("occlusion-synced")
+        tap(app.buttons["Show answer"])
+        XCTAssert(app.webViews.buttons["Show the other parts"].waitForExistence(timeout: 5))
     }
 
     /// Look through a deck, edit one of its cards and delete it.
@@ -283,6 +441,18 @@ final class StudyTests: XCTestCase {
         sleep(4) // let the closing sync finish
     }
 
+    /// Picks the newest photo, once the page has asked for an image.
+    private func choosePhoto() {
+        tap(app.buttons["Photo Library"])
+        let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info'")).firstMatch
+        XCTAssert(photo.waitForExistence(timeout: 20), "the photo library should open")
+        sleep(2) // the grid moves while it loads
+        // By position, as the picker says its photos can't be tapped.
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        // The picker's button, not the app's own Add behind it.
+        tap(app.buttons.matching(NSPredicate(format: "identifier == 'Add' AND label == 'Done'")).firstMatch)
+    }
+
     private func make(_ button: String, named name: String) {
         tap(app.buttons["Add"])
         tap(app.buttons[button])
@@ -303,7 +473,7 @@ final class StudyTests: XCTestCase {
     private func pickType(_ name: String) {
         XCTAssert(app.webViews.textViews.firstMatch.waitForExistence(timeout: 15))
         // The editor remembers the type used last.
-        let picker = NSPredicate(format: "label CONTAINS 'MCAT Passage' OR label CONTAINS 'Basic' OR label CONTAINS 'Multiple Choice'")
+        let picker = NSPredicate(format: "label CONTAINS 'Image Occlusion' OR label CONTAINS 'Passage' OR label CONTAINS 'Basic' OR label CONTAINS 'Multiple Choice'")
         let current = app.buttons.matching(picker).firstMatch
         if current.waitForExistence(timeout: 5), current.label.contains(name) { return }
         tap(current)

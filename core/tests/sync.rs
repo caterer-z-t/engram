@@ -136,7 +136,7 @@ fn library_changes_sync_without_replacing_a_side() {
     // Work on the Mac.
     let types = call(&mac, "notetypes", json!({}));
     let named = |n: &str| types.as_array().unwrap().iter().find(|t| t["name"] == n).unwrap().clone();
-    assert_eq!(named("MCAT Passage")["quiz"], "passage");
+    assert_eq!(named("Passage")["quiz"], "passage");
     let deck = call(&mac, "add_deck", json!({ "name": "Biochem" }))["id"].clone();
     let basic = named("Basic")["id"].clone();
     let image = call(&mac, "add_media", json!({ "name": "p.png", "base64": "iVBORw0KGgo=" }));
@@ -186,10 +186,10 @@ fn cards_copy_from_an_anki_profile() {
     assert_eq!(call(&new, "copy_anki", json!({ "profile": profile, "folder": tmp.path().join("new") }))["added"], 0);
     let types = call(&new, "notetypes", json!({}));
     let ours = types.as_array().unwrap().iter().filter(|t| t["quiz"] != "").count();
-    assert_eq!((ours, types.as_array().unwrap().len()), (2, 7), "{types}");
-    let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../passages/MCAT-Passages.apkg");
+    assert_eq!((ours, types.as_array().unwrap().len()), (3, 8), "{types}");
+    let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../passages/Passages.apkg");
     assert_eq!(call(&new, "import", json!({ "path": sample }))["added"], 1);
-    assert_eq!(call(&new, "notetypes", json!({})).as_array().unwrap().len(), 7);
+    assert_eq!(call(&new, "notetypes", json!({})).as_array().unwrap().len(), 8);
     assert_eq!(std::fs::read(profile.join("collection.anki2")).unwrap(), before);
     assert!(tmp.path().join("new/collection.media/a.txt").exists());
     // A collection with cards of its own keeps them.
@@ -345,4 +345,142 @@ fn classes_and_colors_reach_the_other_device() {
     card(&physics);
     call(&mac, "remove_class", json!({ "id": physics }));
     assert_eq!((&deck(&mac, &physics)["class"], &deck(&mac, &physics)["own"]), (&json!(false), &json!(1)));
+}
+
+#[test]
+fn statistics_count_reviews_from_every_device() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (_hub, endpoint) = start_hub(&tmp.path().join("hub"));
+    let mac = device(&tmp.path().join("mac"));
+    let phone = device(&tmp.path().join("phone"));
+    let basic = call(&mac, "notetypes", json!({})).as_array().unwrap().iter().find(|t| t["name"] == "Basic").unwrap()["id"].clone();
+    let class = call(&mac, "add_deck", json!({ "name": "MCAT", "class": true }))["id"].clone();
+    let bio = call(&mac, "add_deck", json!({ "name": "Bio", "parent": class }))["id"].clone();
+    let other = call(&mac, "add_deck", json!({ "name": "Other" }))["id"].clone();
+    for (deck, front) in [(&bio, "a"), (&bio, "b"), (&other, "c")] {
+        call(&mac, "save_note", json!({ "notetype": basic, "deck": deck, "fields": [front, "back"], "tags": "" }));
+    }
+    let empty = call(&mac, "stats", json!({ "deck": 0 }));
+    assert_eq!((&empty["streak"], &empty["cards"]["new"]), (&json!(0), &json!(3)));
+    assert_eq!(empty["history"], json!([]));
+
+    let auth = call(&mac, "login", json!({ "username": "tester", "password": "not-a-real-password", "endpoint": endpoint }));
+    let auth = json!({ "key": auth["key"], "endpoint": endpoint });
+    let sync = |e: &Engine| {
+        let r = call(e, "sync", auth.clone());
+        if r["needs"] != "nothing" {
+            call(e, "full_sync", json!({ "key": auth["key"], "endpoint": endpoint, "upload": r["needs"] == "upload", "media_usn": r["media_usn"] }));
+        }
+    };
+    sync(&mac);
+    sync(&phone);
+    let study = |e: &Engine, deck: &Value, rating: i64| {
+        call(e, "select_deck", json!({ "id": deck }));
+        let card = call(e, "next_card", json!({}))["card"].clone();
+        call(e, "answer", json!({ "card": card["id"], "states": card["states"], "rating": rating, "taken_ms": 3000 }));
+    };
+    study(&phone, &bio, 4);
+    sync(&phone);
+    sync(&mac);
+    study(&mac, &other, 1);
+
+    let all = call(&mac, "stats", json!({ "deck": 0 }));
+    assert_eq!(all["today"], json!({ "answers": 2, "correct": 1, "seconds": 6 }));
+    assert_eq!(all["streak"], 1);
+    assert_eq!(all["history"], json!([{ "day": 0, "learning": 2, "review": 0, "seconds": 6 }]));
+    assert_eq!(all["month"]["answers"], json!([1, 0, 0, 1]));
+    assert_eq!(all["cards"], json!({ "new": 1, "learning": 1, "young": 1, "mature": 0, "paused": 0 }));
+    let hours = all["all"]["hours"].as_array().unwrap();
+    assert_eq!((hours.len(), hours.iter().map(|h| h["total"].as_i64().unwrap()).sum::<i64>()), (24, 2));
+    // The learning card is due today, and the easy one in some days.
+    let due: Vec<i64> = all["due"].as_array().unwrap().iter().map(|n| n.as_i64().unwrap()).collect();
+    assert_eq!((due.len(), due[0], due.iter().sum::<i64>()), (30, 1, 2));
+
+    // A class counts the decks in it, and nothing else.
+    let class = call(&mac, "stats", json!({ "deck": class }));
+    assert_eq!(class["today"], json!({ "answers": 1, "correct": 1, "seconds": 3 }));
+    assert_eq!(class["cards"]["new"], 1);
+}
+
+#[test]
+fn image_occlusion_makes_a_card_for_each_part() {
+    let tmp = tempfile::tempdir().unwrap();
+    let e = device(&tmp.path().join("mac"));
+    call(&e, "add_card_types", json!({}));
+    let types = call(&e, "notetypes", json!({}));
+    let kinds: Vec<_> = types.as_array().unwrap().iter().filter(|t| t["quiz"] == "occlusion").collect();
+    assert_eq!(kinds.len(), 1, "the type Anki comes with isn't added twice");
+    assert_eq!((&kinds[0]["places"], &kinds[0]["cloze"]), (&json!([0, 1]), &json!(false)));
+    let deck = call(&e, "add_deck", json!({ "name": "Heart" }))["id"].clone();
+    let part = |n: i32, left: &str| format!("{{{{c{n}::image-occlusion:rect:left={left}:top=.1:width=.2:height=.1:oi=1}}}}<br>");
+    let image = "<img src=\"heart.png\">";
+    let save = |boxes: String, id: Value| {
+        let mut args = json!({ "notetype": kinds[0]["id"], "deck": deck, "fields": [boxes, image, "", "", ""], "tags": "" });
+        if !id.is_null() { args["id"] = id; }
+        e.call("save_note", &args)
+    };
+    assert!(save("".into(), Value::Null).is_err(), "nothing is hidden");
+    let note = save(part(1, ".1") + &part(2, ".4") + &part(2, ".7"), Value::Null).unwrap()["id"].clone();
+    let total = || call(&e, "decks", json!({})).as_array().unwrap().iter().find(|d| d["id"] == deck).unwrap()["total"].clone();
+    assert_eq!(total(), 2, "parts with the same number share a card");
+
+    call(&e, "select_deck", json!({ "id": deck }));
+    let card = call(&e, "next_card", json!({}))["card"].clone();
+    let (question, answer) = (card["question"].as_str().unwrap(), card["answer"].as_str().unwrap());
+    assert_eq!(question.matches(r#"class="cloze" data-ordinal="1" data-shape="rect""#).count(), 1);
+    assert_eq!(question.matches("class=\"cloze-inactive\"").count(), 2);
+    assert!(question.contains("anki.imageOcclusion.setup()") && question.contains("heart.png"));
+    assert_eq!(answer.matches("class=\"cloze-highlight\"").count(), 1);
+    call(&e, "answer", json!({ "card": card["id"], "states": card["states"], "rating": 4, "taken_ms": 1 }));
+
+    // Lists name it by its text, never by the boxes.
+    let title = || call(&e, "search", json!({ "text": "", "deck": deck }))["notes"][0]["title"].clone();
+    assert_eq!(title(), "Image with hidden parts");
+    // Taking a part away takes its card away, and the other keeps its review.
+    save(part(1, ".2") + &part(3, ".7"), note.clone()).unwrap();
+    assert_eq!(total(), 2);
+    save(part(1, ".2"), note).unwrap();
+    assert_eq!(total(), 1);
+    assert_eq!(call(&e, "search", json!({ "text": "is:review" }))["total"], 1);
+}
+
+/// Earlier versions called the passage type "MCAT Passage".
+#[test]
+fn passages_from_earlier_versions_are_renamed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (_hub, endpoint) = start_hub(&tmp.path().join("hub"));
+    let mac = device(&tmp.path().join("mac"));
+    let phone = device(&tmp.path().join("phone"));
+    let login = json!({ "username": "tester", "password": "not-a-real-password", "endpoint": endpoint });
+    let auth = json!({ "key": call(&mac, "login", login)["key"], "endpoint": endpoint });
+
+    let old = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/passages-before-rename.apkg");
+    assert_eq!(call(&mac, "import", json!({ "path": old }))["added"], 1);
+    for (e, upload) in [(&mac, true), (&phone, false)] {
+        let first = call(e, "sync", auth.clone());
+        let mut args = auth.clone();
+        args["upload"] = json!(upload);
+        args["media_usn"] = first["media_usn"].clone();
+        call(e, "full_sync", args);
+    }
+    let names = |e: &Engine| -> Vec<(String, String)> {
+        let types = call(e, "notetypes", json!({}));
+        types.as_array().unwrap().iter().filter(|t| t["name"].as_str().unwrap().contains("Passage"))
+            .map(|t| (t["name"].as_str().unwrap().into(), t["quiz"].as_str().unwrap().into())).collect()
+    };
+    assert_eq!(names(&phone), [("MCAT Passage".to_string(), "passage".to_string())]);
+
+    // Both devices get the update, in either order.
+    for e in [&phone, &mac] {
+        call(e, "add_card_types", json!({}));
+        assert_eq!(names(e), [("Passage".to_string(), "passage".to_string())]);
+    }
+    for e in [&mac, &phone, &mac] {
+        assert_eq!(call(e, "sync", auth.clone())["needs"], "nothing", "no side should be replaced");
+    }
+    for e in [&mac, &phone] {
+        assert_eq!(names(e), [("Passage".to_string(), "passage".to_string())]);
+        let found = call(e, "search", json!({ "text": "note:Passage" }));
+        assert_eq!(found["total"], 1, "{found}");
+    }
 }

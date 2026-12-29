@@ -272,6 +272,7 @@ struct DeckMenu: View {
         if deck.isClass {
             Button("New deck in this class…", systemImage: "plus.rectangle.on.rectangle") { store.deckAction = .add(deck) }
         }
+        Button("Statistics", systemImage: "chart.bar") { store.sheet = .stats(deck) }
         Button("Color…", systemImage: "paintpalette") { store.sheet = .color(deck) }
         Menu("Move to class", systemImage: "folder") {
             ForEach(store.destinations(for: deck)) { target in

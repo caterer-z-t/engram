@@ -6,7 +6,17 @@
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; padding: 0 16px 32px; font: 16px/1.45 -apple-system, sans-serif; background: var(--canvas, Canvas); color: CanvasText; }
-  #bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; padding: 8px 0; background: var(--canvas, Canvas); }
+  #top { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--canvas, Canvas); }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  #symbols { display: flex; gap: 6px; margin-top: 6px; overflow-x: auto; }
+  #symbols button { flex: none; }
+  #preview { margin-top: 6px; padding: 6px 11px; max-height: 30vh; overflow: auto; border-radius: 8px; background: var(--soft); }
+  #preview::before { content: "Preview"; display: block; font-size: 12px; opacity: .6; }
+  .aside { position: absolute; visibility: hidden; width: 100%; height: 0; overflow: hidden; }
+  #trouble { margin: 6px 0 0; font-size: 13px; color: #c23b31; }
+  @media (prefers-color-scheme: dark) { #trouble { color: #f08a80; } }
+  [hidden] { display: none !important; }
+  mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
   button { font: inherit; font-size: 15px; min-width: 38px; min-height: 34px; padding: 2px 11px;
            border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; }
   .name { display: block; margin: 14px 0 4px; font-size: 13px; font-weight: 600; opacity: .7; }
@@ -24,14 +34,25 @@
   .help { margin: 8px 0 0; font-size: 13px; opacity: .7; }
   .question > .field + .field, .explain { margin-top: 10px; }
   #more { margin-top: 18px; }
+  .occlusion { margin-top: 10px; }
+  .occlusion .main, .occlusion button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: Canvas; }
+  .occlusion select { border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; }
 </style></head><body>
+<div id="top">
 <div id="bar">
   <button data-do="bold" aria-label="Bold"><b>B</b></button>
   <button data-do="italic" aria-label="Italic"><i>I</i></button>
   <button data-do="subscript" aria-label="Subscript">x<sub>2</sub></button>
   <button data-do="superscript" aria-label="Superscript">x<sup>2</sup></button>
+  <button data-do="math">Math</button>
+  <button data-do="image">Image</button>
   <button data-do="cloze" id="cloze" hidden>Cloze</button>
 </div>
+<div id="symbols" role="group" aria-label="Math symbols" hidden></div>
+<div id="preview" hidden></div>
+<p id="trouble" role="alert" hidden></p>
+</div>
+<input type="file" id="files" accept="image/*" multiple hidden>
 <div id="form"></div>
 <script>/*PARSE*/</script>
 <script>
@@ -71,6 +92,25 @@ function simple(name, html, tall) {
   var f = box(name, html, "", tall);
   form.append(f);
   readers.push(function () { return read(f); });
+}
+
+// The image of an occlusion card and the parts of it that are hidden.
+function occlusion(boxes, image) {
+  var holder = el("div");
+  holder.innerHTML = image || "";
+  var old = holder.querySelector("img"), name = old ? old.getAttribute("src") : "";
+  picture = lueurOcclusion.editor({ field: boxes, fresh: note.fresh, choose: function () { forPicture = true; document.getElementById("files").click(); } });
+  picture.use = function (saved) {
+    name = saved;
+    old = null;
+    picture.open(encodeURIComponent(name));
+  };
+  if (old) picture.open(name);
+  form.append(picture.element);
+  var get = function () { return picture.field(); };
+  get.problem = picture.problem;
+  // An image that wasn't changed is kept just as Anki wrote it.
+  return [get, function () { return !name ? "" : old ? image : '<img src="' + name.replace(/"/g, "&quot;") + '">'; }];
 }
 
 // One question: a stem, choices with the right one marked, an explanation.
@@ -157,10 +197,14 @@ function lueurLoad(n) {
   note = n;
   readers = [];
   form.textContent = "";
+  active = null;
+  picture = null;
+  preview();
   document.getElementById("cloze").hidden = !n.cloze;
-  var hidden = [];
+  var hidden = [], covered = n.quiz === "occlusion" && occlusion(n.fields[n.places[0]], n.fields[n.places[1]]);
   n.names.forEach(function (name, i) {
     var value = n.fields[i] || "";
+    if (covered && n.places.includes(i)) return readers.push(covered[n.places.indexOf(i)]);
     if (n.quiz === "choice" && name === "Question") return form.append(question(0, value));
     if (n.quiz !== "passage" || !/^Question \d$/.test(name)) return simple(name, value, name === "Passage");
     var number = Number(name.slice(-1));
@@ -191,9 +235,11 @@ function lueurLook(look) {
 function values() { return readers.map(function (r) { return r(); }); }
 
 function lueurRead() {
+  form.querySelectorAll(".field").forEach(tidy);
   var fields = values();
   var problem = null;
   readers.forEach(function (r) { problem = problem || (r.problem && r.problem()); });
+  if (picture) problem = picture.problem();
   if (note.quiz === "choice" && !fields[0]) problem = "Write the question.";
   if (note.quiz === "passage" && !problem) {
     if (!fields[1]) problem = "Add the passage text.";
@@ -208,9 +254,229 @@ function nextCloze() {
   return top + 1;
 }
 
-document.getElementById("bar").querySelectorAll("button").forEach(function (b) {
+// MARK: Math
+
+var active = null; // the box being typed in, or the last one that was
+var timer = 0;
+
+// How each button's LaTeX goes in, with the caret or the selected text at the dot.
+var SYMBOLS = [
+  ["a/b", "Fraction", "\\frac{•}{}"], ["xⁿ", "Power", "^{•}"], ["xₙ", "Below the line", "_{•}"], ["√", "Square root", "\\sqrt{•}"],
+  ["×", "Times", "\\times •"], ["±", "Plus or minus", "\\pm •"], ["→", "Arrow", "\\to •"], ["Δ", "Delta", "\\Delta •"], ["π", "Pi", "\\pi •"],
+  ["θ", "Theta", "\\theta •"], ["∑", "Sum", "\\sum_{•}^{}"], ["∫", "Integral", "\\int_{•}^{}"], ["H₂O", "Chemistry", "\\ce{•}"],
+];
+SYMBOLS.forEach(function (s) {
+  var b = el("button", "", s[0]);
+  b.setAttribute("aria-label", s[1]);
+  b.title = s[1];
+  b.onclick = function () { put(s[2]); };
+  document.getElementById("symbols").append(b);
+});
+
+function caret() {
+  var s = getSelection(), range = s.rangeCount ? s.getRangeAt(0) : null;
+  return range && active && active.contains(range.startContainer) ? range : null;
+}
+
+// Whether the caret is between math brackets.
+function inMath() {
+  var range = caret();
+  if (!range) return false;
+  var before = document.createRange();
+  before.selectNodeContents(active);
+  before.setEnd(range.startContainer, range.startOffset);
+  var text = before.toString();
+  return text.lastIndexOf("\\(") > text.lastIndexOf("\\)") || text.lastIndexOf("\\[") > text.lastIndexOf("\\]");
+}
+
+function put(latex) {
+  if (!caret()) focusBox();
+  // Autocorrect would "fix" LaTeX. It is only read when typing starts, so start again.
+  if (active.getAttribute("autocorrect") !== "off") {
+    var kept = caret().cloneRange();
+    plainTyping(active);
+    active.blur();
+    active.focus();
+    getSelection().removeAllRanges();
+    getSelection().addRange(kept);
+  }
+  if (!inMath()) latex = "\\(" + latex + "\\)";
+  var parts = latex.split("•"), inside = getSelection().toString();
+  document.execCommand("insertText", false, parts[0] + inside + parts[1]);
+  for (var i = 0; i < parts[1].length; i++) getSelection().modify("move", "backward", "character");
+}
+
+function plainTyping(f) {
+  f.setAttribute("autocorrect", "off");
+  f.setAttribute("autocapitalize", "off");
+  f.spellcheck = false;
+}
+
+// Turn $x^2$ into \(x^2\) in a box that was typed in.
+function tidy(f) {
+  if (!f.dataset.typed) return;
+  delete f.dataset.typed;
+  var walk = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    var better = lueurMath.dollars(walk.currentNode.data);
+    if (better !== walk.currentNode.data) walk.currentNode.data = better;
+  }
+}
+
+// Shows how the box being typed in will look, if it has math.
+function preview() {
+  var out = document.getElementById("preview"), html = active ? lueurMath.modern(lueurMath.dollars(active.innerHTML)) : "";
+  var math = lueurMath.found(html);
+  out.hidden = !math;
+  document.getElementById("symbols").hidden = !math;
+  if (!math) return trouble("");
+  // Drawn aside first, so that it doesn't flicker while typing. It has to be on
+  // the page, where MathJax can measure the text around the math.
+  var next = el("div", "aside");
+  next.innerHTML = html;
+  next.querySelectorAll("script").forEach(function (s) { s.remove(); });
+  var now = timer;
+  document.body.append(next);
+  lueurMath.draw(next).then(function () {
+    if (now !== timer) return next.remove();
+    next.className = "";
+    out.replaceChildren(next);
+    var wrong = next.querySelector("[data-mjx-error]");
+    // MathJax leaves math alone when its { and } don't pair up.
+    trouble(wrong ? "Check the math: " + wrong.getAttribute("data-mjx-error")
+      : lueurMath.found(next.innerText) ? "Check the math: a bracket isn't closed." : "");
+  }, function () { next.remove(); trouble("The preview isn't available."); });
+}
+
+function trouble(text) {
+  var p = document.getElementById("trouble");
+  p.textContent = text;
+  p.hidden = !text;
+}
+
+form.addEventListener("focusin", function (e) {
+  var f = e.target.closest(".field");
+  if (!f || f === active) return;
+  active = f;
+  if (lueurMath.found(f.textContent)) plainTyping(f);
+  timer++;
+  preview();
+});
+form.addEventListener("focusout", function (e) {
+  if (e.target.closest(".field") && !document.hidden) tidy(e.target);
+});
+form.addEventListener("input", function (e) {
+  e.target.dataset.typed = "1";
+  clearTimeout(timer);
+  timer = setTimeout(preview, 200);
+});
+
+// MARK: Images
+
+// Goes back to the last box, or the main one when none was used yet.
+function focusBox() {
+  var f = active || form.querySelector(".field.tall") || form.querySelector(".field");
+  f.focus();
+  var range = document.createRange();
+  range.selectNodeContents(f);
+  range.collapse(false);
+  getSelection().removeAllRanges();
+  getSelection().addRange(range);
+  active = f;
+}
+
+var place = null; // where the images being chosen will go
+var picture = null; // the editor of an occlusion card's image
+var forPicture = false; // whether the image being chosen is for it
+document.getElementById("files").addEventListener("change", function () {
+  var files = Array.from(this.files);
+  this.value = "";
+  if (forPicture) usePicture(files); else addImages(files);
+});
+
+function usePicture(files) {
+  var file = files.find(function (f) { return /^image\//.test(f.type); });
+  return !file ? Promise.resolve() : keep(file).then(picture.use).then(function () { trouble(""); }, function () { trouble("That image couldn't be added."); });
+}
+
+function chooseImages() {
+  forPicture = false;
+  if (!caret()) focusBox();
+  place = caret().cloneRange();
+  document.getElementById("files").click();
+}
+
+function addImages(files) {
+  return files.filter(function (f) { return /^image\//.test(f.type); }).reduce(function (before, file) {
+    return before.then(function () { return addImage(file); });
+  }, Promise.resolve()).catch(function () { trouble("That image couldn't be added."); });
+}
+
+// Stores an image with the cards and answers with its name.
+function keep(file) {
+  return shrink(file).then(function (data) {
+    var type = data.slice(5, data.indexOf(";")).split("/")[1].replace("jpeg", "jpg").replace("svg+xml", "svg");
+    return webkit.messageHandlers.media.postMessage(["image-" + Date.now() + "." + type, data.split(",")[1]]);
+  });
+}
+
+function addImage(file) {
+  return keep(file).then(function (saved) {
+    if (place) {
+      active.focus();
+      getSelection().removeAllRanges();
+      getSelection().addRange(place);
+      place = null;
+    } else if (!caret()) focusBox();
+    document.execCommand("insertHTML", false, '<img src="' + saved.replace(/"/g, "&quot;") + '">');
+  });
+}
+
+// Photos are far larger than a card needs, and every device keeps a copy.
+function shrink(file) {
+  return new Promise(function (done, fail) {
+    var reader = new FileReader();
+    reader.onerror = fail;
+    reader.onload = function () {
+      var data = reader.result, image = new Image(), most = 1600;
+      if (/gif|svg/.test(file.type)) return done(data);
+      image.onerror = fail;
+      image.onload = function () {
+        var scale = Math.min(1, most / Math.max(image.naturalWidth, image.naturalHeight));
+        if (scale === 1 && /jpeg|png|webp/.test(file.type)) return done(data);
+        var canvas = el("canvas");
+        canvas.width = Math.round(image.naturalWidth * scale);
+        canvas.height = Math.round(image.naturalHeight * scale);
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        // PNG keeps the text in a screenshot sharp, and anything see-through.
+        done(file.type === "image/png" ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", .85));
+      };
+      image.src = data;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.addEventListener("dragover", function (e) {
+  if (Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
+});
+document.addEventListener("drop", function (e) {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault(); // or the page would be replaced by the file
+  var f = e.target.closest && e.target.closest(".field");
+  if (f) {
+    active = f;
+    place = document.caretRangeFromPoint(e.clientX, e.clientY);
+  } else if (picture) return usePicture(Array.from(e.dataTransfer.files));
+  addImages(Array.from(e.dataTransfer.files));
+});
+
+document.getElementById("top").querySelectorAll("button").forEach(function (b) {
   b.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep the selection
+  if (!b.dataset.do) return;
   b.addEventListener("click", function () {
+    if (b.dataset.do === "math") return put("•");
+    if (b.dataset.do === "image") return chooseImages();
     if (b.dataset.do !== "cloze") return document.execCommand(b.dataset.do);
     var range = getSelection().rangeCount && getSelection().getRangeAt(0);
     if (!range || !range.startContainer.parentElement.closest(".field")) return;
@@ -225,15 +491,9 @@ document.addEventListener("paste", function (e) {
   if (e.defaultPrevented) return;
   e.preventDefault();
   var text = e.clipboardData.getData("text/plain");
-  var image = Array.prototype.find.call(e.clipboardData.files, function (f) { return /^image\//.test(f.type); });
-  if (text || !image) return document.execCommand("insertHTML", false, escape(text));
-  var reader = new FileReader();
-  reader.onload = function () {
-    var name = "pasted-" + Date.now() + "." + image.type.split("/")[1].replace("jpeg", "jpg").replace("svg+xml", "svg");
-    webkit.messageHandlers.media.postMessage([name, reader.result.split(",")[1]]).then(function (saved) {
-      document.execCommand("insertHTML", false, '<img src="' + saved + '">');
-    });
-  };
-  reader.readAsDataURL(image);
+  var images = Array.from(e.clipboardData.files).filter(function (f) { return /^image\//.test(f.type); });
+  if (picture && images.length && !document.activeElement.closest(".field")) return usePicture(images);
+  if (text || !images.length) return document.execCommand("insertHTML", false, escape(lueurMath.dollars(text)));
+  addImages(images);
 });
 </script></body></html>

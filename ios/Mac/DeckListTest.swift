@@ -135,7 +135,7 @@ enum DeckListTest {
         try await pause()
     }
 
-    private static func picture(_ window: NSWindow, _ name: String) async throws {
+    static func picture(_ window: NSWindow, _ name: String) async throws {
         // Reads this app's own window from the screen, so lists come out too.
         typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         guard let folder = ProcessInfo.processInfo.environment["LUEUR_OUT"],

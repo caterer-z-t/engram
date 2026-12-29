@@ -42,6 +42,8 @@ final class Store: ObservableObject {
 
     enum Sheet: Identifiable {
         case add, browse, sync, appearance, color(Deck)
+        /// For one deck or class, or for everything when nil.
+        case stats(Deck?)
         var id: String { "\(self)" }
     }
 

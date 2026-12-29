@@ -30,6 +30,10 @@ enum SelfTest {
                 store.disconnect()
             case "pictures": try await pictures(store)
             case "classes": try await DeckListTest.run(store)
+            case "math": try await MathTest.run(store)
+            case "occlusion": try await OcclusionTest.run(store)
+            case "stats": try await StatsTest.run(store)
+            case "site": try await SitePictures.run(store)
             default: throw EngineError(message: "unknown step", kind: "")
             }
             print("Mac \(step): ok")

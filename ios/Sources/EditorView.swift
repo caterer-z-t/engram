@@ -70,6 +70,9 @@ struct EditorView: View {
         }
         .sheetSize(720, 680)
         .interactiveDismissDisabled()
+        #if os(iOS)
+        .background(StillSheet())
+        #endif
         .task { await load() }
         .onChange(of: theme.look(scheme), initial: true) { page.look = theme.look(scheme) }
         .onChange(of: typeID) { if noteID == nil { blank() } }
@@ -91,8 +94,7 @@ struct EditorView: View {
                 tags = note.tags
                 savedTags = tags
                 let type = types.first { $0.id == note.notetype }
-                page.load(names: note.names, fields: note.fields,
-                          quiz: type?.quiz ?? "", cloze: type?.cloze ?? false)
+                page.load(names: note.names, fields: note.fields, type: type, fresh: false)
             } else {
                 if !store.cardDecks.contains(where: { $0.id == deckID }) { deckID = store.cardDecks.first?.id ?? 1 }
                 if types.contains(where: { $0.id == typeID }) { blank() }
@@ -105,7 +107,7 @@ struct EditorView: View {
 
     private func blank() {
         guard let type = types.first(where: { $0.id == typeID }) else { return }
-        page.load(names: type.fields, fields: [], quiz: type.quiz, cloze: type.cloze)
+        page.load(names: type.fields, fields: [], type: type, fresh: true)
     }
 
     private func save() {
@@ -141,9 +143,31 @@ struct EditorView: View {
     }
 }
 
+#if os(iOS)
+/// Stops a sheet from giving way when it is pulled. It would follow the finger
+/// while a part of an image is being covered, and the box would come out short.
+private struct StillSheet: UIViewControllerRepresentable {
+    func makeUIViewController(context _: Context) -> UIViewController { Finder() }
+    func updateUIViewController(_: UIViewController, context _: Context) {}
+
+    private final class Finder: UIViewController {
+        // The gesture is only there once the sheet is up.
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            var next = view.superview
+            while let above = next {
+                for gesture in above.gestureRecognizers ?? []
+                where gesture is UIPanGestureRecognizer && !(above is UIScrollView) { gesture.isEnabled = false }
+                next = above.superview
+            }
+        }
+    }
+}
+#endif
+
 /// The web page holding the card's fields.
 @MainActor
-final class EditorPage: NSObject, ObservableObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+final class EditorPage: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
     struct Draft { let fields: [String]; let changed: Bool; let problem: String? }
 
     let web: WKWebView
@@ -163,17 +187,17 @@ final class EditorPage: NSObject, ObservableObject, WKNavigationDelegate, WKScri
         #if DEBUG
         web.isInspectable = true
         #endif
-        let read = { (name: String, type: String) in
-            Bundle.main.url(forResource: name, withExtension: type)
-                .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        }
+        #if os(macOS)
+        web.uiDelegate = self
+        #endif
         web.loadHTMLString(
-            read("editor", "html").replacingOccurrences(of: "/*PARSE*/", with: read("parse", "js")),
+            bundled("editor", "html").replacingOccurrences(of: "/*PARSE*/", with: bundled("parse", "js") + "\n" + mathScript + "\n" + occlusionScript),
             baseURL: MediaHandler.page)
     }
 
-    func load(names: [String], fields: [String], quiz: String, cloze: Bool) {
-        pending = ["names": names, "fields": fields, "quiz": quiz, "cloze": cloze]
+    func load(names: [String], fields: [String], type: CardType?, fresh: Bool) {
+        pending = ["names": names, "fields": fields, "quiz": type?.quiz ?? "", "cloze": type?.cloze ?? false,
+                   "places": type?.places ?? [], "fresh": fresh]
         flush()
     }
 
@@ -202,7 +226,7 @@ final class EditorPage: NSObject, ObservableObject, WKNavigationDelegate, WKScri
         flush()
     }
 
-    /// Stores a pasted image and answers with the name to use for it.
+    /// Stores an image and answers with the name to use for it.
     func userContentController(
         _: WKUserContentController, didReceive message: WKScriptMessage
     ) async -> (Any?, String?) {
@@ -215,6 +239,20 @@ final class EditorPage: NSObject, ObservableObject, WKNavigationDelegate, WKScri
             return (nil, error.localizedDescription)
         }
     }
+
+    #if os(macOS)
+    /// The Mac leaves choosing files to the app. An iPhone or iPad offers photos, the camera and files by itself.
+    func webView(
+        _ web: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame _: WKFrameInfo
+    ) async -> [URL]? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.prompt = "Add"
+        guard let window = web.window else { return nil }
+        return await panel.beginSheetModal(for: window) == .OK ? panel.urls : nil
+    }
+    #endif
 
     /// The web view keeps its handlers alive, which would otherwise be a cycle.
     private final class WeakHandler: NSObject, WKScriptMessageHandlerWithReply {

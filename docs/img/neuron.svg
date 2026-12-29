@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="24" font-weight="600">
+  <rect width="600" height="260" rx="16" fill="#eef4ff"/>
+  <g fill="none" stroke="#4a78c8" stroke-width="9" stroke-linecap="round">
+    <path d="M118 128L62 74M84 95L44 104M118 140L50 168M80 156L58 196M140 108L128 48M129 76L98 40M140 160L128 214"/>
+    <path d="M500 132L548 88M500 132L560 134M500 132L546 180"/>
+  </g>
+  <path d="M170 134H500" stroke="#4a78c8" stroke-width="11"/>
+  <g fill="#f2c14e"><rect x="206" y="118" width="62" height="32" rx="15"/><rect x="282" y="118" width="62" height="32" rx="15"/><rect x="358" y="118" width="62" height="32" rx="15"/><rect x="434" y="118" width="46" height="32" rx="15"/></g>
+  <circle cx="142" cy="134" r="42" fill="#4a78c8"/><circle cx="142" cy="134" r="15" fill="#dbe7ff"/>
+  <g fill="#4a78c8"><circle cx="550" cy="86" r="10"/><circle cx="564" cy="134" r="10"/><circle cx="548" cy="183" r="10"/></g>
+  <g fill="none" stroke="#1a2440" stroke-width="2.500"><path d="M343 112V74M124 40l34-10M142 182v20"/></g>
+  <g fill="#1a2440"><circle cx="343" cy="52" r="21"/><circle cx="178" cy="26" r="20"/><circle cx="142" cy="222" r="20"/></g>
+  <g fill="#fff" text-anchor="middle"><text x="343" y="60">B</text><text x="178" y="34">A</text><text x="142" y="230">C</text></g>
+</svg>

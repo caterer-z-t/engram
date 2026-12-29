@@ -8,12 +8,17 @@ targets:
   lueur:
     type: application
     platform: iOS
-    sources: [Sources, { path: ../passages/parse.js, buildPhase: resources }]
+    sources:
+      - Sources
+      - { path: ../passages/parse.js, buildPhase: resources }
+      - { path: ../docs/mathjax, type: group, buildPhase: resources, excludes: [LICENSE] }
+      - { path: ../docs/occlusion, type: group, buildPhase: resources }
     info:
       path: build/Info.plist
       properties:
         CFBundleDisplayName: lueur
         UILaunchScreen: {}
+        NSCameraUsageDescription: lueur can put a photo you take on a card.
         NSLocalNetworkUsageDescription: lueur syncs your cards with your Mac over your home network.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -42,6 +47,8 @@ targets:
       - { path: Sources, excludes: [LueurApp.swift, SyncView.swift, Assets.xcassets, "*.js"] }
       - Mac
       - { path: ../passages/parse.js, buildPhase: resources }
+      - { path: ../docs/mathjax, type: group, buildPhase: resources, excludes: [LICENSE] }
+      - { path: ../docs/occlusion, type: group, buildPhase: resources }
     info:
       path: build/MacInfo.plist
       properties:
