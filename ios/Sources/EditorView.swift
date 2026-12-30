@@ -191,7 +191,7 @@ final class EditorPage: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         web.uiDelegate = self
         #endif
         web.loadHTMLString(
-            bundled("editor", "html").replacingOccurrences(of: "/*PARSE*/", with: bundled("parse", "js") + "\n" + mathScript + "\n" + occlusionScript),
+            bundled("editor", "html").replacingOccurrences(of: "/*PARSE*/", with: bundled("parse", "js") + "\n" + mathScript + "\n" + occlusionScript + "\n" + markdownScript),
             baseURL: MediaHandler.page)
     }
 

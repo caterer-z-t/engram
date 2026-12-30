@@ -15,7 +15,7 @@
 <body>
 <header class="top"><nav aria-label="Site"><a class="home" href="./"><img src="img/icon.webp" alt="">lueur</a><a href="install.html">Install</a><a href="guide.html" aria-current=page>Guide</a><a href="https://github.com/caterer-z-t/lueur">GitHub</a></nav></header>
 <div class="wrap doc">
-<aside class="contents" aria-label="On this page"><a href="#bring">Bring in cards</a><a href="#study">Study</a><a href="#passages">Passages</a><a href="#choice">Multiple choice</a><a href="#math">Math and images</a><a href="#occlusion">Image occlusion</a><a href="#cards">Look through and change cards</a><a href="#classes">Classes and colors</a><a href="#stats">Statistics</a><a href="#looks">Appearance</a><a href="#sync">How syncing works</a></aside>
+<aside class="contents" aria-label="On this page"><a href="#bring">Bring in cards</a><a href="#study">Study</a><a href="#passages">Passages</a><a href="#choice">Multiple choice</a><a href="#math">Math and images</a><a href="#markdown">Tables and formatting</a><a href="#occlusion">Image occlusion</a><a href="#cards">Look through and change cards</a><a href="#classes">Classes and colors</a><a href="#stats">Statistics</a><a href="#looks">Appearance</a><a href="#sync">How syncing works</a></aside>
 <main>
 <h1>Using lueur</h1>
 <p class="lede">The Mac, iPhone and iPad apps work almost the same way. Where they differ, this guide says so. You can also <a href="./#try">try the simulation</a>.</p>
@@ -55,6 +55,26 @@
 <h3>Images</h3>
 <p>Press <b>Image</b> in the editor to choose one. On an iPhone or iPad you can pick from your photos, take a new one or choose a file. Pasting works everywhere, and on the Mac you can drag an image into a box.</p>
 <p>Images can go in any box, including passages and answer choices. Large ones are made smaller so they sync quickly.</p>
+</section>
+<section id="markdown"><h2>Tables and formatting</h2>
+<p>Type Markdown in any box, on any kind of card, and lueur draws it. A preview shows how it will look. The box keeps what you typed, so it's easy to change later.</p>
+<h3>Tables</h3>
+<p>Press <b>Table</b> in the editor to start one, then type over it. Put <code>|</code> between the columns and a line of dashes under the headings. The columns don't have to line up, and it's fine if your device turns the dashes into longer ones.</p>
+<div class="cmd"><pre><code>| Compound | R1 | M    |
+| -------- | -- | ---- |
+| H2T4     | A  | none |
+| CuT4     | A  | Cu   |</code></pre></div>
+<h3>Everything else</h3>
+<div class="table"><table><thead><tr><th>For</th><th>Type</th></tr></thead><tbody>
+<tr><th>Bold and italic</th><td><code>**bold**</code> and <code>*italic*</code></td></tr>
+<tr><th>Crossed out</th><td><code>~~old~~</code></td></tr>
+<tr><th>A list</th><td>Lines that start with <code>- </code> or <code>1. </code>, two or more</td></tr>
+<tr><th>A heading</th><td><code># Heading</code>, or <code>##</code> for a smaller one</td></tr>
+<tr><th>A quote</th><td>Lines that start with <code>&gt; </code></td></tr>
+<tr><th>Code</th><td><code>`code`</code>, or <code>```</code> on the lines before and after</td></tr>
+<tr><th>A link</th><td><code>[words](https://example.com)</code></td></tr>
+</tbody></table></div>
+<p>To show a symbol as it is, put <code>\</code> before it, as in <code>\*</code>. Math works inside tables and lists too. If you open these cards in Anki, you'll see the Markdown as you typed it.</p>
 </section>
 <section id="occlusion"><h2>Image occlusion</h2>
 <p>Hide parts of a picture and be asked what is under each one. It suits labeled diagrams, such as anatomy or a metabolic pathway.</p>

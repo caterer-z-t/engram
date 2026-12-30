@@ -47,6 +47,9 @@ let mathScript = bundled("math", "js") + "\nlueurMath.source = \"lueur://media/_
 /// The script that covers parts of an image, on cards and in the editor.
 let occlusionScript = bundled("occlusion", "js")
 
+/// The script that draws Markdown, on cards and in the editor's preview.
+let markdownScript = bundled("markdown", "js")
+
 /// Shows a web view that something else owns.
 struct WebHost: PlatformViewRepresentable {
     let web: WKWebView

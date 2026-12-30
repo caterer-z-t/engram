@@ -1,0 +1,39 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Markdown tests</title>
+<!-- Open this page to check markdown.js. Every line should say ok. -->
+<body style="font: 16px -apple-system, sans-serif"><script src="markdown.js"></script><div id="out"></div><script>
+var T = [ // what a card holds, and what it should look like. null: nothing may change
+  ["a **bold** and *slanted* and ~~gone~~ `x_1`", 'a <b>bold</b> and <i>slanted</i> and <s>gone</s> <code class="md">x_1</code>'],
+  ["***both*** and __strong__ and _soft_", "<b><i>both</i></b> and <b>strong</b> and <i>soft</i>"],
+  ["2 * 3 * 4 = 24, 2*3*4, 2**3 and 2**4", null], ["The ____ is the ____ of the cell", null], ["snake_case_name and A*B*C", null],
+  ["*p < .05, **p < .01", null], ["5` to 3` and 3` to 5`", null], ["- 5", null], ["1. One line", null], ["#1 cause of death", null], ["|x| + |y|<br>|z|", null],
+  ["____<br>____", null], ["a &lt; b &amp; c &gt; d", null], ["x<br><br>y<div>z</div>", null], ["\\(a_1 * b_1 * c\\) and \\(d_1\\)", null],
+  ["\\[ x | y<br>--|--<br>1|2 \\]", null], ["Look<br><img src=\"a_b_c.png\"><br>there", null], ["<b>x</b><br><i>y</i>", null], ["- 5<br>+ 3", null],
+  ["\\*not\\*", "*not*"], ["**<i>x</i> \\(a*b\\)**", "<b><i>x</i> \\(a*b\\)</b>"],
+  ["[Anki](https://a.b/c_d_e) x", '<a href="https://a.b/c_d_e">Anki</a> x'], ["[x](javascript:alert(1))", null], ['[x](https://a.b/"onclick=1)', '<a href="https://a.b/&quot;onclick=1">x</a>'],
+  ["&lt;img src=x onerror=1&gt; **b**", "&lt;img src=x onerror=1&gt; <b>b</b>"],
+  ["# Title<div>text</div>", '<div class="md-h md-h1" role="heading" aria-level="1">Title</div>text'],
+  ["- a<div>- b</div><div>&nbsp; - c</div><div>&nbsp; - d</div>", '<div class="md-block"><ul class="md"><li>a</li><li>b<div class="md-block"><ul class="md"><li>c</li><li>d</li></ul></div></li></ul></div>'],
+  ["3. a<br>4. b", '<div class="md-block"><ol class="md" start="3"><li>a</li><li>b</li></ol></div>'],
+  ["&gt; q<br>&gt; r<br>s", '<blockquote class="md">q<br>r</blockquote>s'], ["a<br>---<br>b", 'a<hr class="md">b'],
+  ["```<br>a **b**<br>&nbsp; c | d<br>```<br>e", '<pre class="md"><code>a **b**\n  c | d</code></pre>e'],
+  ["top<br>| A | B |<br>|:-:|--:|<br>| **1** | \\(|x|\\) |<br>end", 'top<div class="md-block"><table class="md"><thead><tr><th style="text-align:center">A</th><th style="text-align:right">B</th></tr></thead><tbody><tr><td style="text-align:center"><b>1</b></td><td style="text-align:right">\\(|x|\\)</td></tr></tbody></table></div>end'],
+  ["| A | B |<div>|\u2014-|\u2014|</div><div>| 1 | |</div>", '<div class="md-block"><table class="md"><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td></td></tr></tbody></table></div>'],
+  // As the Mac saved one, with long dashes, a line of its own at the end and stray spaces.
+  ["(Figure 1).<br><br><img src=\"i.png\"><br><br>| C | R1 |&nbsp;<div>|\u2014\u2014-|\u2014--|<br>| H2 | A | &nbsp;<br>| Cu | B |</div><div>|\u2014\u2014\u2014|<br>Figure 1</div>",
+   '(Figure 1).<br><br><img src="i.png"><div class="md-block"><table class="md"><thead><tr><th>C</th><th>R1</th></tr></thead><tbody><tr><td>H2</td><td>A</td></tr><tr><td>Cu</td><td>B</td></tr></tbody></table></div>Figure 1'],
+  ['**f**<hr id="answer">b<br>c', '<b>f</b><hr id="answer">b<br>c'], ['<div class="front">**f**</div><div class="back">x</div>', '<div class="front"><b>f</b></div><div class="back">x</div>'],
+  ['The <span class="cloze">[...]</span> is **big**', 'The <span class="cloze">[...]</span> is <b>big</b>'],
+  ['<button><span class="mcat-label">**x**</span></button>', '<button><span class="mcat-label"><b>x</b></span></button>'],
+];
+var bad = 0;
+function same(html) { var d = document.createElement("div"); d.innerHTML = html; return d.innerHTML; }
+T.forEach(function (t) {
+  var d = document.createElement("div"); d.innerHTML = t[0];
+  var changed = lueurMarkdown.format(d), want = same(t[1] === null ? t[0] : t[1]);
+  var ok = d.innerHTML === want && changed === (t[1] !== null);
+  if (!ok) bad++;
+  var p = document.createElement("p"); p.textContent = ok ? "ok: " + t[0] : "WRONG: " + t[0] + " \u2192 " + d.innerHTML + " \u2260 " + want;
+  document.getElementById("out").append(p);
+});
+document.title = bad ? bad + " wrong" : "all " + T.length + " ok";
+</script>

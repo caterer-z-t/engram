@@ -128,6 +128,7 @@ MathJax draws the math, on the device. The apps and the website share the copy i
 
 ## Tests
 
+- `docs/markdown/test.html`, opened in a browser: how Markdown is drawn, and text that has to stay as it is
 - `cd core && cargo test --release`: the engine, syncing and copying from Anki
 - `ios/test.sh`: the Mac app, a simulated iPhone and a simulated iPad syncing with
   each other, on a separate test profile

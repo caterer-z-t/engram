@@ -31,6 +31,13 @@ enum MathTest {
         try check(read.hasPrefix(#"It costs $5 or $6. \frac{1} and \(x_1\)"#), "and prices are left alone: \(read)")
         try check(try await js(#"boxes[1].textContent = ''; boxes[1].focus(); type('\\(\\frac{1\\)'); await rest(800); return document.getElementById('trouble').textContent"#).hasPrefix("Check the math"), "a mistake in the math is pointed out")
 
+        // A table from its button, and one typed with the long dashes that autocorrect makes.
+        try check(try await js("boxes[1].textContent = ''; boxes[1].focus(); type('Compare:'); press('Table'); await rest(600); const t = document.querySelector('#preview table'); return [t.rows.length, t.rows[0].cells.length, boxes[1].innerText.includes('| --- |')].join(' ')") == "3 2 true", "the Table button starts a table, and the preview draws it")
+        try check(try await js("boxes[1].textContent = ''; boxes[1].focus(); type('| A | B |'); document.execCommand('insertParagraph'); type('|—-|—|'); document.execCommand('insertParagraph'); type('| 1 | **2** |'); await rest(600); return document.querySelector('#preview table').rows[1].innerHTML") == "<td>1</td><td><b>2</b></td>", "so does one typed by hand")
+        try await DeckListTest.picture(NSApp.windows.first { $0.isVisible && $0.sheetParent == nil }!.attachedSheet!, "markdown-editor")
+        try check(try await js("return lueurRead().fields[1]").contains("| 1 | **2** |"), "and the card keeps what was typed")
+        try check(try await js("boxes[1].textContent = ''; boxes[1].focus(); type('Plain - text'); await rest(400); return String(document.getElementById('preview').hidden)") == "true", "plain text has no preview")
+
         // A photo larger than a card needs, and a small one.
         _ = try await js("""
             boxes[1].textContent = 'Look: '; boxes[1].focus(); getSelection().modify('move', 'forward', 'line');
@@ -45,6 +52,8 @@ enum MathTest {
         try check(saved.count == 2 && saved[0].last == "1600" && saved[1].last == "300", "images are added, and large ones made smaller")
         try check(saved.allSatisfy { FileManager.default.fileExists(atPath: store.media.appending(path: String($0[0])).path) }, "and stored with the cards")
 
+        try check(try await js("const kept = boxes[1].innerHTML; press('Table'); await rest(600); const t = document.querySelector('#preview table'), ok = !!t && !t.querySelector('img') && t.rows[0].cells.length === 2; boxes[1].innerHTML = kept; return String(ok)") == "true", "a table after an image starts on its own line")
+
         // Save what was written, along with math in each other kind of card.
         let fields = try await editor.callAsyncJavaScript("return lueurRead().fields", contentWorld: .page) as? [String] ?? []
         store.sheet = nil
@@ -56,15 +65,16 @@ enum MathTest {
             try await store.engine.call("save_note", ["notetype": type, "deck": deck, "fields": fields, "tags": ""])
         }
         try await save(type("Basic"), decks[0], fields)
-        let question = #"What is \(\ce{H2SO4}\)?<br>A) \(\frac{1}{2}mv^2\)<br>B) An acid<br>Answer: B<br>Explanation: It gives up \(\ce{H+}\)."#
+        let table = "<br>| Acid | pKa |<br>| --- | --- |<br>| **HF** | 3.2 |"
+        let question = #"What is \(\ce{H2SO4}\)?"# + table + #"<br>A) \(\frac{1}{2}mv^2\)<br>B) An acid<br>Answer: B<br>Explanation: It gives up \(\ce{H+}\)."# + table
         try await save(type("Multiple Choice"), decks[1], [question, ""])
-        try await save(type("Passage"), decks[2], ["Rates", #"The rate is \[v = \frac{V_{max}[S]}{K_m + [S]}\]"#, question, question, "", "", "", "", "", ""])
-        try await save(type("Cloze"), decks[3], [#"[$]a^2[/$] and {{c1::\(b^2\)}}"#, ""])
+        try await save(type("Passage"), decks[2], ["Rates", #"The rate is \[v = \frac{V_{max}[S]}{K_m + [S]}\]"# + table, question, question, "", "", "", "", "", ""])
+        try await save(type("Cloze"), decks[3], [#"[$]a^2[/$] and {{c1::\(b^2\)}}"# + table, ""])
         await store.refresh()
         let found = try await store.engine.call("search", ["text": "mc"], as: SearchResult.self)
         try check(found.notes.first?.title == "E=mc^{2}", "lists leave out the brackets")
 
-        for (deck, want) in zip(decks, [1, 2, 5, 1]) {
+        for ((deck, want), tables) in zip(zip(decks, [1, 2, 5, 1]), [0, 1, 3, 1]) {
             store.testStudying = false
             store.testSelection = nil
             try await Task.sleep(for: .seconds(1))
@@ -79,6 +89,8 @@ enum MathTest {
             let name = store.deck(deck)?.name ?? ""
             print("  \(name): \(state)")
             try check(state == "\(want) 0 visible false", "\(name) cards draw their math")
+            let drawn = try await card.callAsyncJavaScript("return document.querySelectorAll('#qa table.md').length + ' ' + document.getElementById('qa').innerText.includes('| ')", contentWorld: .page) as? String ?? ""
+            try check(drawn == "\(tables) false", "\(name) cards draw their tables: \(drawn)")
             try await DeckListTest.picture(NSApp.windows.first { $0.isVisible && $0.sheetParent == nil }!, "math-\(name.lowercased())")
         }
     }

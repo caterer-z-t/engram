@@ -19,6 +19,8 @@
   mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
   button { font: inherit; font-size: 15px; min-width: 38px; min-height: 34px; padding: 2px 11px;
            border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; }
+  /* One row on an iPhone, where the keyboard leaves little room. */
+  @media (max-width: 430px) { #bar { gap: 5px; } #bar button { padding: 2px 6px; min-width: 36px; } }
   .name { display: block; margin: 14px 0 4px; font-size: 13px; font-weight: 600; opacity: .7; }
   .field { min-height: 40px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
   .field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -46,6 +48,7 @@
   <button data-do="superscript" aria-label="Superscript">x<sup>2</sup></button>
   <button data-do="math">Math</button>
   <button data-do="image">Image</button>
+  <button data-do="table">Table</button>
   <button data-do="cloze" id="cloze" hidden>Cloze</button>
 </div>
 <div id="symbols" role="group" aria-label="Math symbols" hidden></div>
@@ -306,6 +309,17 @@ function put(latex) {
   for (var i = 0; i < parts[1].length; i++) getSelection().modify("move", "backward", "character");
 }
 
+// Starts a Markdown table on a line of its own, ready to type over.
+function putTable() {
+  if (!caret()) focusBox();
+  var before = document.createRange();
+  before.selectNodeContents(active);
+  before.setEnd(caret().startContainer, caret().startOffset);
+  var rows = ["| Heading | Heading |", "| --- | --- |", "| Cell | Cell |", "| Cell | Cell |"].join("<br>");
+  var above = before.cloneContents();
+  document.execCommand("insertHTML", false, (above.textContent.trim() || above.querySelector("img") ? "<br>" : "") + rows);
+}
+
 function plainTyping(f) {
   f.setAttribute("autocorrect", "off");
   f.setAttribute("autocapitalize", "off");
@@ -323,18 +337,18 @@ function tidy(f) {
   }
 }
 
-// Shows how the box being typed in will look, if it has math.
+// Shows how the box being typed in will look, if it has math or Markdown.
 function preview() {
   var out = document.getElementById("preview"), html = active ? lueurMath.modern(lueurMath.dollars(active.innerHTML)) : "";
   var math = lueurMath.found(html);
-  out.hidden = !math;
   document.getElementById("symbols").hidden = !math;
-  if (!math) return trouble("");
   // Drawn aside first, so that it doesn't flicker while typing. It has to be on
   // the page, where MathJax can measure the text around the math.
   var next = el("div", "aside");
   next.innerHTML = html;
   next.querySelectorAll("script").forEach(function (s) { s.remove(); });
+  out.hidden = !lueurMarkdown.format(next) && !math;
+  if (out.hidden) return trouble("");
   var now = timer;
   document.body.append(next);
   lueurMath.draw(next).then(function () {
@@ -477,6 +491,7 @@ document.getElementById("top").querySelectorAll("button").forEach(function (b) {
   b.addEventListener("click", function () {
     if (b.dataset.do === "math") return put("•");
     if (b.dataset.do === "image") return chooseImages();
+    if (b.dataset.do === "table") return putTable();
     if (b.dataset.do !== "cloze") return document.execCommand(b.dataset.do);
     var range = getSelection().rangeCount && getSelection().getRangeAt(0);
     if (!range || !range.startContainer.parentElement.closest(".field")) return;

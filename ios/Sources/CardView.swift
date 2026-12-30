@@ -77,7 +77,7 @@ struct CardView: PlatformViewRepresentable {
       body.card.nightMode { color: #eee; }
       /* Enough classes to win over the note type's own color. */
       body.accented .mcat.mcat { --accent: var(--chosen); }
-    </style></head><body><div id="qa"></div><script>\(mathScript)</script><script>\(occlusionScript)</script><script>
+    </style></head><body><div id="qa"></div><script>\(mathScript)</script><script>\(occlusionScript)</script><script>\(markdownScript)</script><script>
       function lueurShow(c) {
         document.getElementById("css").textContent = c.css;
         document.documentElement.classList.toggle("night-mode", c.dark);
@@ -99,6 +99,8 @@ struct CardView: PlatformViewRepresentable {
           s.textContent = old.textContent;
           old.replaceWith(s);
         });
+        // After the card's own script, which reads the choices from the text.
+        lueurMarkdown.format(qa);
         function settle() {
           qa.classList.remove("drawing");
           window.scrollTo(0, 0);

@@ -156,6 +156,7 @@ final class StudyTests: XCTestCase {
         tap(web.buttons["Image"])
         choosePhoto()
         XCTAssert(web.images.firstMatch.waitForExistence(timeout: 15), "the photo should be in the box")
+        tap(web.buttons["Table"])
         capture("photo-editor")
         tap(app.navigationBars["New card"].buttons["Add"])
         XCTAssert(app.staticTexts["Added."].waitForExistence(timeout: 5))
@@ -165,6 +166,9 @@ final class StudyTests: XCTestCase {
         XCTAssert(app.webViews.images.firstMatch.waitForExistence(timeout: 10), "the photo should be on the card")
         sleep(2)
         XCTAssertFalse(app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS 'frac'")).firstMatch.exists, "math should be drawn")
+        XCTAssertGreaterThan(app.webViews.staticTexts["Heading"].firstMatch.frame.minY, app.webViews.images.firstMatch.frame.maxY - 5, "the table should be under the photo")
+        XCTAssert(app.webViews.staticTexts["Heading"].firstMatch.exists, "the table should be on the card")
+        XCTAssertFalse(app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS '|'")).firstMatch.exists, "the table should be drawn")
         capture("math-answer")
         XCUIDevice.shared.press(.home)
         sleep(6) // let the closing sync finish, photo included

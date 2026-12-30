@@ -257,8 +257,8 @@ pub(crate) fn family(decks: &Value, did: i64) -> String {
 /// A field's text on one line, for lists.
 fn plain(html: &str) -> String {
     let html = anki::text::html_to_text_line(html, true);
-    // A list shows LaTeX as it was typed, but its brackets would only be in the way.
-    let html = ["\\(", "\\)", "\\[", "\\]"].iter().fold(html.into_owned(), |s, mark| s.replace(mark, ""));
+    // A list shows LaTeX and Markdown as typed, but these marks would only be in the way.
+    let html = ["\\(", "\\)", "\\[", "\\]", "**"].iter().fold(html.into_owned(), |s, mark| s.replace(mark, ""));
     html.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect()
 }
 

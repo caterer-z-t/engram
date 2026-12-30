@@ -13,6 +13,7 @@ targets:
       - { path: ../passages/parse.js, buildPhase: resources }
       - { path: ../docs/mathjax, type: group, buildPhase: resources, excludes: [LICENSE] }
       - { path: ../docs/occlusion, type: group, buildPhase: resources }
+      - { path: ../docs/markdown, type: group, buildPhase: resources }
     info:
       path: build/Info.plist
       properties:
@@ -49,6 +50,7 @@ targets:
       - { path: ../passages/parse.js, buildPhase: resources }
       - { path: ../docs/mathjax, type: group, buildPhase: resources, excludes: [LICENSE] }
       - { path: ../docs/occlusion, type: group, buildPhase: resources }
+      - { path: ../docs/markdown, type: group, buildPhase: resources }
     info:
       path: build/MacInfo.plist
       properties:
